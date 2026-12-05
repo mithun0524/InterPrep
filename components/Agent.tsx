@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
@@ -21,37 +22,21 @@ interface SavedMessage {
   content: string;
 }
 
-const Agent = ({
-  userName,
-  userId,
-  interviewId,
-  type,
-  questions,
-}: AgentProps) => {
+const Agent = ({ userName, interviewId, questions }: AgentProps) => {
   const router = useRouter();
   const [callStatus, setCallStatus] = useState<CallStatus>(CallStatus.INACTIVE);
   const [messages, setMessages] = useState<SavedMessage[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [lastMessage, setLastMessage] = useState<string>("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Guards against the end-of-call work running twice (call-end + End button, StrictMode).
+  const handledRef = useRef(false);
+  const messagesRef = useRef<SavedMessage[]>([]);
+
+  const lastMessage = messages[messages.length - 1]?.content ?? "";
 
   useEffect(() => {
-    const onCallStart = (payload?: unknown) => {
-      try {
-        console.log("vapi event: call-start", JSON.parse(JSON.stringify(payload)));
-      } catch {
-        console.log("vapi event: call-start (non-serializable)", payload);
-      }
-      setCallStatus(CallStatus.ACTIVE);
-    };
-
-    const onCallEnd = (payload?: unknown) => {
-      try {
-        console.log("vapi event: call-end", JSON.parse(JSON.stringify(payload)));
-      } catch {
-        console.log("vapi event: call-end (non-serializable)", payload);
-      }
-      setCallStatus(CallStatus.FINISHED);
-    };
+    const onCallStart = () => setCallStatus(CallStatus.ACTIVE);
+    const onCallEnd = () => setCallStatus(CallStatus.FINISHED);
 
     const onMessage = (message: unknown) => {
       const msg = message as {
@@ -64,33 +49,19 @@ const Agent = ({
         const role: SavedMessage["role"] =
           msg.role === "user" || msg.role === "system" ? msg.role : "assistant";
         const content = typeof msg.transcript === "string" ? msg.transcript : "";
-        setMessages((prev) => [...prev, { role, content }]);
+        messagesRef.current = [...messagesRef.current, { role, content }];
+        setMessages(messagesRef.current);
       }
     };
 
-    const onSpeechStart = () => {
-      console.log("speech start");
-      setIsSpeaking(true);
-    };
-
-    const onSpeechEnd = () => {
-      console.log("speech end");
-      setIsSpeaking(false);
-    };
+    const onSpeechStart = () => setIsSpeaking(true);
+    const onSpeechEnd = () => setIsSpeaking(false);
 
     const onError = (error: unknown) => {
-      // Filter out expected "Meeting ended due to ejection" errors (normal end-of-call behavior)
-      const errorStr = String(error);
-      if (errorStr.includes("Meeting ended due to ejection") || errorStr.includes("Meeting has ended")) {
-        console.log("vapi event: call ended normally (ejection is expected)");
-        return;
-      }
-      
-      try {
-        console.log("vapi event: error", JSON.parse(JSON.stringify(error)));
-      } catch {
-        console.log("vapi event: error (non-serializable)", error);
-      }
+      // Vapi reports a normal hang-up as an "ejection" error.
+      const errorStr = String((error as { error?: unknown })?.error ?? error);
+      if (/ejection|Meeting has ended/i.test(errorStr)) return;
+      console.error("Vapi error:", error);
     };
 
     vapi.on("call-start", onCallStart);
@@ -111,115 +82,53 @@ const Agent = ({
   }, []);
 
   useEffect(() => {
-    if (messages.length > 0) {
-      setLastMessage(messages[messages.length - 1].content);
+    if (callStatus !== CallStatus.FINISHED || handledRef.current) return;
+    handledRef.current = true;
+
+    const transcript = messagesRef.current;
+    if (!transcript.some((m) => m.role === "user" && m.content.trim())) {
+      toast.error("No answers were recorded, so there is nothing to score.");
+      handledRef.current = false;
+      setCallStatus(CallStatus.INACTIVE);
+      return;
     }
 
-    const handleGenerateFeedback = async (messages: SavedMessage[]) => {
-      console.log("handleGenerateFeedback");
-
-      const { success, feedbackId: id } = await createFeedback({
-        interviewId: interviewId!,
-        transcript: messages,
-      });
-
-      if (success && id) {
+    setIsSubmitting(true);
+    createFeedback({ interviewId: interviewId!, transcript }).then((result) => {
+      if (result.success) {
         router.push(`/interview/${interviewId}/feedback`);
       } else {
-        console.log("Error saving feedback");
-        router.push("/");
+        toast.error(result.message ?? "Could not generate feedback.");
+        setIsSubmitting(false);
+        handledRef.current = false;
+        setCallStatus(CallStatus.INACTIVE);
       }
-    };
-
-    if (callStatus === CallStatus.FINISHED) {
-      if (type === "generate") {
-        console.log("Call finished (generate), creating interview...");
-        
-        // Extract interview details from messages and create in our database
-        const createInterviewFromCall = async () => {
-          try {
-            // Default interview parameters (Vapi doesn't pass these back, so use defaults)
-            const interviewData = {
-              type: "technical",
-              role: "Software Engineer",
-              level: "mid",
-              techstack: "javascript,react",
-              amount: 5,
-              userid: userId,
-            };
-
-            const response = await fetch("/api/vapi/generate", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(interviewData),
-            });
-
-            const result = await response.json();
-            
-            if (result.success && result.id) {
-              console.log("Interview created:", result.id);
-              // Navigate to the newly created interview
-              router.push(`/interview/${result.id}`);
-            } else {
-              console.error("Failed to create interview:", result);
-              router.push("/");
-            }
-          } catch (err) {
-            console.error("Error creating interview after call:", err);
-            router.push("/");
-          }
-        };
-
-        createInterviewFromCall();
-      } else {
-        handleGenerateFeedback(messages);
-      }
-    }
-  }, [messages, callStatus, interviewId, router, type, userId]);
+    });
+  }, [callStatus, interviewId, router]);
 
   const handleCall = async () => {
     setCallStatus(CallStatus.CONNECTING);
+    messagesRef.current = [];
+    setMessages([]);
 
     try {
-      if (type === "generate") {
-        const res = await vapi.start(
-          process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!,
-          {
-            variableValues: {
-              username: userName,
-              userid: userId,
-            },
-          }
-        );
-        console.log("vapi.start (generate) response:", res);
-      } else {
-        let formattedQuestions = "";
-        if (questions) {
-          formattedQuestions = questions
-            .map((question) => `- ${question}`)
-            .join("\n");
-        }
+      const formattedQuestions = (questions ?? [])
+        .map((question) => `- ${question}`)
+        .join("\n");
 
-        const res = await vapi.start(interviewer, {
-          variableValues: {
-            questions: formattedQuestions,
-          },
-        });
-        console.log("vapi.start (interview) response:", res);
-      }
+      await vapi.start(interviewer, {
+        variableValues: { questions: formattedQuestions },
+      });
     } catch (error) {
       console.error("Error starting the call:", error);
+      toast.error("Could not start the call. Check your microphone and try again.");
       setCallStatus(CallStatus.INACTIVE);
     }
   };
 
   const handleDisconnect = () => {
-    try {
-      setCallStatus(CallStatus.FINISHED);
-      vapi.stop();
-    } catch (error) {
-      console.error("Error disconnecting the call:", error);
-    }
+    setCallStatus(CallStatus.FINISHED);
+    vapi.stop();
   };
 
   return (
@@ -272,8 +181,14 @@ const Agent = ({
       )}
 
       <div className="w-full flex justify-center">
-        {callStatus !== "ACTIVE" ? (
-          <button className="relative btn-call" onClick={() => handleCall()}>
+        {isSubmitting ? (
+          <p className="text-light-100">Generating your feedback...</p>
+        ) : callStatus !== "ACTIVE" ? (
+          <button
+            className="relative btn-call"
+            onClick={() => handleCall()}
+            disabled={callStatus === "CONNECTING"}
+          >
             <span
               className={cn(
                 "absolute animate-ping rounded-full opacity-75",
