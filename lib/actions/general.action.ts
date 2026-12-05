@@ -12,6 +12,7 @@ import {
 } from "@/constants";
 import { getCurrentUser } from "@/lib/actions/auth.action";
 import { getRandomInterviewCover } from "@/lib/utils";
+import { getFeedbackByInterviewId, getInterviewById } from "@/lib/interviews";
 
 // Bounds on what a client may send us, so one call can't run up the model bill.
 const MAX_TRANSCRIPT_MESSAGES = 400;
@@ -133,13 +134,14 @@ export async function createFeedback(params: CreateFeedbackParams) {
     };
 
     // One feedback doc per (user, interview): a retake replaces the previous result.
+    // Deterministic id so concurrent submits can't create duplicates; older docs keep theirs.
     const existing = await getFeedbackByInterviewId({
       interviewId,
       userId: user.id,
     });
-    const feedbackRef = existing
-      ? db.collection("feedback").doc(existing.id)
-      : db.collection("feedback").doc();
+    const feedbackRef = db
+      .collection("feedback")
+      .doc(existing?.id ?? `${user.id}_${interviewId}`);
 
     await feedbackRef.set(feedback);
 
@@ -148,67 +150,4 @@ export async function createFeedback(params: CreateFeedbackParams) {
     console.error("Error saving feedback:", error);
     return { success: false, message: "Failed to generate feedback." };
   }
-}
-
-// Returns the interview only if it belongs to userId.
-export async function getInterviewById(
-  id: string,
-  userId: string
-): Promise<Interview | null> {
-  const doc = await db.collection("interviews").doc(id).get();
-  const data = doc.data() as Omit<Interview, "id"> | undefined;
-
-  if (!data || data.userId !== userId) return null;
-  return { ...data, id: doc.id };
-}
-
-export async function getFeedbackByInterviewId(
-  params: GetFeedbackByInterviewIdParams
-): Promise<Feedback | null> {
-  const { interviewId, userId } = params;
-
-  const querySnapshot = await db
-    .collection("feedback")
-    .where("interviewId", "==", interviewId)
-    .where("userId", "==", userId)
-    .limit(1)
-    .get();
-
-  if (querySnapshot.empty) return null;
-
-  const feedbackDoc = querySnapshot.docs[0];
-  return { id: feedbackDoc.id, ...feedbackDoc.data() } as Feedback;
-}
-
-// All of a user's feedback in one query, keyed by interview id (avoids one query per card).
-export async function getFeedbackMapByUserId(
-  userId: string
-): Promise<Record<string, Feedback>> {
-  const snapshot = await db
-    .collection("feedback")
-    .where("userId", "==", userId)
-    .get();
-
-  return Object.fromEntries(
-    snapshot.docs.map((doc) => {
-      const fb = { id: doc.id, ...doc.data() } as Feedback;
-      return [fb.interviewId, fb];
-    })
-  );
-}
-
-export async function getInterviewsByUserId(
-  userId: string
-): Promise<Interview[]> {
-  // Requires composite index: interviews(userId ASC, createdAt DESC) — see firestore.indexes.json
-  const ordered = await db
-    .collection("interviews")
-    .where("userId", "==", userId)
-    .orderBy("createdAt", "desc")
-    .get();
-
-  return ordered.docs.map((doc) => {
-    const data = doc.data() as Omit<Interview, "id">;
-    return { ...data, id: doc.id } as Interview;
-  });
 }

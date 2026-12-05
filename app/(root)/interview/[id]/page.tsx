@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Agent from "@/components/Agent";
 import { getInterviewCover, normalizeInterviewType } from "@/lib/utils";
 
-import { getInterviewById } from "@/lib/actions/general.action";
+import { getInterviewById } from "@/lib/interviews";
 import { getCurrentUser } from "@/lib/actions/auth.action";
 import DisplayTechIcons from "@/components/DisplayTechIcons";
 

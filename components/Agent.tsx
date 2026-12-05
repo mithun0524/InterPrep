@@ -78,6 +78,8 @@ const Agent = ({ userName, interviewId, questions }: AgentProps) => {
       vapi.off("speech-start", onSpeechStart);
       vapi.off("speech-end", onSpeechEnd);
       vapi.off("error", onError);
+      // Leaving the page mid-call must not keep the microphone and call running.
+      vapi.stop();
     };
   }, []);
 
@@ -93,17 +95,20 @@ const Agent = ({ userName, interviewId, questions }: AgentProps) => {
       return;
     }
 
+    const fail = (message?: string) => {
+      toast.error(message ?? "Could not generate feedback. Please try again.");
+      setIsSubmitting(false);
+      handledRef.current = false;
+      setCallStatus(CallStatus.INACTIVE);
+    };
+
     setIsSubmitting(true);
-    createFeedback({ interviewId: interviewId!, transcript }).then((result) => {
-      if (result.success) {
-        router.push(`/interview/${interviewId}/feedback`);
-      } else {
-        toast.error(result.message ?? "Could not generate feedback.");
-        setIsSubmitting(false);
-        handledRef.current = false;
-        setCallStatus(CallStatus.INACTIVE);
-      }
-    });
+    createFeedback({ interviewId, transcript })
+      .then((result) => {
+        if (result.success) router.push(`/interview/${interviewId}/feedback`);
+        else fail(result.message);
+      })
+      .catch(() => fail());
   }, [callStatus, interviewId, router]);
 
   const handleCall = async () => {
@@ -126,8 +131,8 @@ const Agent = ({ userName, interviewId, questions }: AgentProps) => {
     }
   };
 
+  // Vapi flushes the final transcript before "call-end", which then sets FINISHED.
   const handleDisconnect = () => {
-    setCallStatus(CallStatus.FINISHED);
     vapi.stop();
   };
 
