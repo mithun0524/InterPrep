@@ -18,7 +18,7 @@ Project 1 is the core of the showcase:
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
-- The approved mocks become the real app: landing, Home, interview room and report (see section 5).
+- The approved mocks become the real app: landing, Home, interview room, report and Progress (see section 5).
 - Questions are written for the user's actual target: a job posting, a role and level, or a resume.
 - The interview feels like a conversation. Feedback is still broken down per topic, including how the user handled follow-ups.
 - Each topic in the report can replay the user's own spoken answer.
