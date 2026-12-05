@@ -23,9 +23,10 @@
   --color-dark-300: #242633;
 
   --font-mona-sans: "Mona Sans", sans-serif;
-  --bg-pattern: url("/pattern.png");
+}
 
-  /* Candor brand */
+/* Candor brand. static: always emitted, plain CSS (landing.css) reads them as var(--color-*). */
+@theme static {
   --color-hero: #0d0b1e;
   --color-hero-2: #18153a;
   --color-on-hero: #eeeaff;
