@@ -67,7 +67,9 @@ export function ProgressView({
     return (
       <main className="progress">
         {header}
-        <p className="none">Finish an interview to see your progress.</p>
+        <p className="none">
+          {attempts.length ? "No interviews in the last 30 days." : "Finish an interview to see your progress."}
+        </p>
       </main>
     );
 
