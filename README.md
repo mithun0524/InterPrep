@@ -51,6 +51,16 @@ npm run dev
 
 6. Open [http://localhost:3000](http://localhost:3000) in your browser
 
+## Vapi setup
+
+1. Create a Vapi private key and run the sync script once. On Node 26 it runs as is. On Node 22 add `--experimental-strip-types`.
+```bash
+VAPI_PRIVATE_KEY=... node scripts/sync-assistant.mjs
+```
+   It creates the interview (15 min) and practice (8 min) assistants and prints their ids. To update existing ones, pass `--interview-id` and `--practice-id`. `--dry-run` prints the configs without calling the API.
+2. Put the ids in `.env.local`: `NEXT_PUBLIC_VAPI_ASSISTANT_ID` and `NEXT_PUBLIC_VAPI_PRACTICE_ASSISTANT_ID`.
+3. In the Vapi dashboard, lock the public key to your site's origin so it cannot be used elsewhere.
+
 ## 🛠️ Tech Stack
 
 - **Frontend**: Next.js 15, React 19, TypeScript

@@ -112,11 +112,13 @@ export const TOPIC_AREAS = [
 ] as const;
 export type TopicArea = (typeof TOPIC_AREAS)[number];
 
-export const FREE_MONTHLY_INTERVIEWS = 3;
-export const INTERVIEW_MAX_SECONDS = 900;
-export const PRACTICE_MAX_SECONDS = 480;
-export const TOPICS_PER_INTERVIEW = 6;
-export const TOPICS_PER_PRACTICE = 3;
+export {
+  FREE_MONTHLY_INTERVIEWS,
+  INTERVIEW_MAX_SECONDS,
+  PRACTICE_MAX_SECONDS,
+  TOPICS_PER_INTERVIEW,
+  TOPICS_PER_PRACTICE,
+} from "./limits";
 
 export const SOURCE_LABEL: Record<SourceKind, string> = {
   job: "Job posting",
