@@ -13,12 +13,14 @@ export type ParsedCall =
       recordingUrl: string | null;
       durationSec: number;
       startedAt: string | null;
+      assistantId: string | null;
     }
   | { ready: false };
 
 type VapiMessage = { role?: string; message?: string; secondsFromStart?: number };
 type VapiCall = {
   status?: string;
+  assistantId?: string;
   startedAt?: string;
   endedAt?: string;
   recordingUrl?: string;
@@ -74,7 +76,17 @@ export function parseCall(json: unknown): ParsedCall {
       null,
     durationSec,
     startedAt: typeof c.startedAt === "string" ? c.startedAt : null,
+    assistantId: typeof c.assistantId === "string" ? c.assistantId : null,
   };
+}
+
+// Only calls made with our own assistants get scored. Fails closed when the env var is unset.
+export function isOurAssistant(assistantId: string | null, kind: SourceKind): boolean {
+  const want =
+    kind === "practice"
+      ? process.env.NEXT_PUBLIC_VAPI_PRACTICE_ASSISTANT_ID
+      : process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID;
+  return !!want && assistantId === want;
 }
 
 export async function fetchCall(

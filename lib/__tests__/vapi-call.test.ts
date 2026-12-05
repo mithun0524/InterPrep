@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/vapi-call-ended.json";
 
 vi.mock("server-only", () => ({}));
-import { fetchCall, parseCall } from "@/lib/vapi/call";
+import { fetchCall, isOurAssistant, parseCall } from "@/lib/vapi/call";
 
 describe("parseCall", () => {
   it("parses an ended call", () => {
@@ -15,7 +15,12 @@ describe("parseCall", () => {
       recordingUrl: "https://example.com/rec.wav",
       durationSec: 331,
       startedAt: "2026-12-05T10:00:00.000Z",
+      assistantId: null,
     });
+  });
+
+  it("reads assistantId", () => {
+    expect(parseCall({ ...fixture, assistantId: "asst_1" })).toMatchObject({ ready: true, assistantId: "asst_1" });
   });
 
   it("reads top-level messages and recordingUrl", () => {
@@ -101,5 +106,32 @@ describe("fetchCall", () => {
     vi.stubEnv("VAPI_PRIVATE_KEY", "k");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res(500)));
     await expect(fetchCall("c", { delayMs: 0 })).rejects.toThrow(/500/);
+  });
+});
+
+describe("isOurAssistant", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("matches the interview or practice assistant by source kind", () => {
+    vi.stubEnv("NEXT_PUBLIC_VAPI_ASSISTANT_ID", "main");
+    vi.stubEnv("NEXT_PUBLIC_VAPI_PRACTICE_ASSISTANT_ID", "prac");
+    expect(isOurAssistant("main", "job")).toBe(true);
+    expect(isOurAssistant("prac", "practice")).toBe(true);
+  });
+
+  it("rejects a mismatch", () => {
+    vi.stubEnv("NEXT_PUBLIC_VAPI_ASSISTANT_ID", "main");
+    vi.stubEnv("NEXT_PUBLIC_VAPI_PRACTICE_ASSISTANT_ID", "prac");
+    expect(isOurAssistant("prac", "role")).toBe(false);
+    expect(isOurAssistant("main", "practice")).toBe(false);
+    expect(isOurAssistant("other", "resume")).toBe(false);
+    expect(isOurAssistant(null, "job")).toBe(false);
+  });
+
+  it("fails closed when the env var is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_VAPI_ASSISTANT_ID", "");
+    vi.stubEnv("NEXT_PUBLIC_VAPI_PRACTICE_ASSISTANT_ID", "");
+    expect(isOurAssistant("", "job")).toBe(false);
+    expect(isOurAssistant(null, "practice")).toBe(false);
   });
 });

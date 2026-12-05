@@ -17,7 +17,7 @@ import {
   getLatestInterview,
 } from "@/lib/interviews";
 import { formatTranscript, normalizeFeedback } from "@/lib/feedback";
-import { fetchCall } from "@/lib/vapi/call";
+import { fetchCall, isOurAssistant } from "@/lib/vapi/call";
 import {
   acceptCall,
   CATEGORY_NAMES,
@@ -222,7 +222,11 @@ export async function createFeedback(p: { interviewId: string }): Promise<Feedba
   if (!interview.vapiCallId)
     return { success: false, retry: false, message: "This interview has no call to score." };
 
-  // Ownership is checked above (getInterviewById with the session user) before any cached result.
+  // Already scored: nothing to fetch or regenerate. Ownership is checked above (getInterviewById
+  // with the session user) before this and before any cached result.
+  if (await getFeedbackByInterviewId({ interviewId: interview.id, userId: user.id }))
+    return { success: true };
+
   const cached = cacheGet(feedbackFailures, interview.id, Date.now());
   if (cached) return cached;
   const remember = (res: FeedbackResult, ttlMs: number) => {
@@ -246,6 +250,11 @@ export async function createFeedback(p: { interviewId: string }): Promise<Feedba
     return processing;
   }
   if (!call.ready) return processing;
+  if (!isOurAssistant(call.assistantId, interview.source.kind))
+    return remember(
+      { success: false, retry: false, message: "This call was not made in Candor, so it can't be scored." },
+      NOTHING_TTL_MS
+    );
 
   const topicList = interview.topics
     .map((t, i) => `${i}. ${t.title}: ${t.question}`)
@@ -288,11 +297,10 @@ Rules:
       NOTHING_TTL_MS
     );
 
-  // One feedback doc per (user, interview), overwritten on regenerate. Deterministic id so
-  // concurrent calls can't create duplicates; older docs keep theirs.
-  const existing = await getFeedbackByInterviewId({ interviewId: interview.id, userId: user.id });
+  // One feedback doc per (user, interview). Existing feedback returned early above; the
+  // deterministic id means concurrent calls overwrite one doc instead of creating duplicates.
   const batch = db.batch();
-  batch.set(db.collection("feedback").doc(existing?.id ?? `${user.id}_${interview.id}`), {
+  batch.set(db.collection("feedback").doc(`${user.id}_${interview.id}`), {
     interviewId: interview.id,
     userId: user.id,
     createdAt: new Date().toISOString(),
