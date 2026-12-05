@@ -63,3 +63,32 @@ export function acceptCall(
   if (usedThisMonth >= FREE_MONTHLY_INTERVIEWS) return { ok: false, reason: "limit" };
   return { ok: true };
 }
+
+export const CATEGORY_NAMES = ["Communication", "Technical knowledge", "Problem solving", "Cultural fit", "Confidence & clarity"] as const;
+
+export const generatedFeedback = (n: number) =>
+  z.object({
+    verdict: z.string(),
+    categoryScores: z
+      .array(z.object({ name: z.enum(CATEGORY_NAMES), score: z.number(), comment: z.string() }))
+      .length(5),
+    topics: z
+      .array(
+        z.object({
+          index: z.number().int(),
+          reached: z.boolean(),
+          score: z.number().nullable(),
+          summary: z.string(),
+          answerQuote: z.string(),
+          weakPhrase: z.string().nullable(),
+          missing: z.string(),
+          followUps: z
+            .array(z.object({ question: z.string(), handledWell: z.boolean(), note: z.string() }))
+            .max(2),
+          stronger: z.string(),
+          startSec: z.number().nullable(),
+          endSec: z.number().nullable(),
+        })
+      )
+      .length(n),
+  });

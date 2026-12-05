@@ -5,7 +5,6 @@ import { google } from "@ai-sdk/google";
 
 import { db } from "@/firebase/admin";
 import {
-  feedbackSchema,
   FREE_MONTHLY_INTERVIEWS,
   GEMINI_MODEL,
   TOPICS_PER_INTERVIEW,
@@ -17,17 +16,17 @@ import {
   getInterviewById,
   getLatestInterview,
 } from "@/lib/interviews";
+import { formatTranscript, normalizeFeedback } from "@/lib/feedback";
+import { fetchCall } from "@/lib/vapi/call";
 import {
   acceptCall,
+  CATEGORY_NAMES,
   createInterviewInput,
+  generatedFeedback,
   generatedPlan,
   type CreateInterviewInput,
 } from "@/lib/schemas";
 import { getUsage, nextResetUtc, startedThisMonthQuery } from "@/lib/usage";
-
-// Bounds on what a client may send us, so one call can't run up the model bill.
-const MAX_TRANSCRIPT_MESSAGES = 400;
-const MAX_TRANSCRIPT_CHARS = 60_000;
 
 type CreateResult = { success: true; id: string } | { success: false; message: string };
 
@@ -204,88 +203,91 @@ export async function attachCall(
   }
 }
 
-export async function createFeedback(params: CreateFeedbackParams) {
-  const { interviewId, transcript } = params;
+type FeedbackResult = { success: true } | { success: false; retry: boolean; message: string };
 
+export async function createFeedback(p: { interviewId: string }): Promise<FeedbackResult> {
   // Server actions are public endpoints: identity comes from the session only.
   const user = await getCurrentUser();
-  if (!user) return { success: false, message: "Not signed in." };
+  if (!user) return { success: false, retry: false, message: "Not signed in." };
 
-  const interview = await getInterviewById(interviewId, user.id);
-  if (!interview) return { success: false, message: "Interview not found." };
+  const interview =
+    typeof p?.interviewId === "string" && p.interviewId
+      ? await getInterviewById(p.interviewId, user.id)
+      : null;
+  if (!interview) return { success: false, retry: false, message: "Interview not found." };
+  if (!interview.vapiCallId)
+    return { success: false, retry: false, message: "This interview has no call to score." };
 
-  if (!Array.isArray(transcript) || transcript.length > MAX_TRANSCRIPT_MESSAGES)
-    return { success: false, message: "Invalid transcript." };
+  const processing = {
+    success: false,
+    retry: true,
+    message: "Your call is still processing. Try again in a moment.",
+  } as const;
 
-  // Nothing said by the candidate means nothing to score.
-  if (!transcript.some((m) => m?.role === "user" && m?.content?.trim()))
-    return { success: false, message: "No answers were recorded." };
-
-  const formattedTranscript = transcript
-    .filter((m) => typeof m?.content === "string" && typeof m?.role === "string")
-    .map((m) => `- ${m.role}: ${m.content}\n`)
-    .join("");
-
-  if (formattedTranscript.length > MAX_TRANSCRIPT_CHARS)
-    return { success: false, message: "Transcript too long." };
-
+  let call;
   try {
-    const { object } = await generateObject({
-      model: google(GEMINI_MODEL, {
-        structuredOutputs: false,
-      }),
-      schema: feedbackSchema,
-      prompt: `
-        You are an AI interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories. Be thorough and detailed in your analysis. Don't be lenient with the candidate. If there are mistakes or areas for improvement, point them out.
-        Transcript:
-        ${formattedTranscript}
+    call = await fetchCall(interview.vapiCallId);
+  } catch (error) {
+    console.error("Error fetching call:", error);
+    return processing;
+  }
+  if (!call.ready) return processing;
 
-        Please score the candidate from 0 to 100 in the following areas. Do not add categories other than the ones provided:
-        - **Communication Skills**: Clarity, articulation, structured responses.
-        - **Technical Knowledge**: Understanding of key concepts for the role.
-        - **Problem Solving**: Ability to analyze problems and propose solutions.
-        - **Cultural Fit**: Alignment with company values and job role.
-        - **Confidence and Clarity**: Confidence in responses, engagement, and clarity.
-        `,
-      system:
-        "You are a professional interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories",
-    });
+  const topicList = interview.topics
+    .map((t, i) => `${i}. ${t.title}: ${t.question}`)
+    .join("\n");
 
-    // Clamp model output and derive the total from the categories so they always agree.
-    const categoryScores = object.categoryScores.map((c) => ({
-      ...c,
-      score: Math.round(Math.min(100, Math.max(0, c.score))),
+  let object;
+  try {
+    ({ object } = await generateObject({
+      model: google(GEMINI_MODEL, { structuredOutputs: false }),
+      schema: generatedFeedback(interview.topics.length),
+      system: "You are a professional interviewer analyzing a mock interview.",
+      prompt: `Evaluate the candidate ("You") in this mock interview. Do not flatter: if there are mistakes or gaps, say so plainly.
+
+Interview topics (index, title, opening question):
+${topicList}
+
+Transcript. Each line starts with its time as [mm:ss]:
+${formatTranscript(call.lines)}
+
+Rules:
+- Return exactly one entry per topic. "index" is the 0-based index from the topic list above.
+- If the candidate gave no answer to a topic, set reached to false and score to null.
+- "answerQuote" is the candidate's own words, copied exactly. "weakPhrase" is an exact substring of answerQuote worth highlighting, or null.
+- "startSec" and "endSec" are the seconds where the topic starts and ends, taken from the bracketed timestamps (convert [mm:ss] to seconds).
+- "verdict" is one honest sentence.
+- Score 0 to 100 in exactly these five categories: ${CATEGORY_NAMES.join(", ")}.`,
     }));
-    const totalScore = Math.round(
-      categoryScores.reduce((sum, c) => sum + c.score, 0) / categoryScores.length
-    );
+  } catch (error) {
+    console.error("Error generating feedback:", error);
+    return { success: false, retry: true, message: "Couldn't write your feedback. Try again in a moment." };
+  }
 
-    const feedback = {
-      interviewId,
-      userId: user.id,
-      totalScore,
-      categoryScores,
-      strengths: object.strengths,
-      areasForImprovement: object.areasForImprovement,
-      finalAssessment: object.finalAssessment,
-      createdAt: new Date().toISOString(),
-    };
+  const result = normalizeFeedback(object, interview.topics.length);
+  if (result.kind === "nothing-answered")
+    return { success: false, retry: false, message: "Nothing was answered, so there is nothing to score." };
 
-    // One feedback doc per (user, interview): a retake replaces the previous result.
-    // Deterministic id so concurrent submits can't create duplicates; older docs keep theirs.
-    const existing = await getFeedbackByInterviewId({
-      interviewId,
-      userId: user.id,
-    });
-    const feedbackRef = db
-      .collection("feedback")
-      .doc(existing?.id ?? `${user.id}_${interviewId}`);
-
-    await feedbackRef.set(feedback);
-
-    return { success: true, feedbackId: feedbackRef.id };
+  // One feedback doc per (user, interview), overwritten on regenerate. Deterministic id so
+  // concurrent calls can't create duplicates; older docs keep theirs.
+  const existing = await getFeedbackByInterviewId({ interviewId: interview.id, userId: user.id });
+  const batch = db.batch();
+  batch.set(db.collection("feedback").doc(existing?.id ?? `${user.id}_${interview.id}`), {
+    interviewId: interview.id,
+    userId: user.id,
+    createdAt: new Date().toISOString(),
+    totalScore: result.totalScore,
+    categoryScores: result.categoryScores,
+    verdict: result.verdict,
+    topics: result.topics,
+    recordingUrl: call.recordingUrl,
+  });
+  batch.update(db.collection("interviews").doc(interview.id), { durationSec: call.durationSec });
+  try {
+    await batch.commit();
   } catch (error) {
     console.error("Error saving feedback:", error);
-    return { success: false, message: "Failed to generate feedback." };
+    return { success: false, retry: true, message: "Couldn't save your feedback. Try again in a moment." };
   }
+  return { success: true };
 }
