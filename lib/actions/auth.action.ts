@@ -1,7 +1,9 @@
 "use server";
 
-import { auth, db } from "@/firebase/admin";
 import { cookies } from "next/headers";
+import { cache } from "react";
+
+import { auth, db } from "@/firebase/admin";
 
 // Session duration (1 week)
 const SESSION_DURATION = 60 * 60 * 24 * 7;
@@ -88,7 +90,13 @@ export async function signOut() {
   cookieStore.delete("session");
 }
 
+// Request-cached like getUsage: layout and page both ask without a second session check + user read.
+// Wrapped, because a "use server" file may only export async functions.
 export async function getCurrentUser(): Promise<User | null> {
+  return currentUser();
+}
+
+const currentUser = cache(async (): Promise<User | null> => {
   const cookieStore = await cookies();
 
   const sessionCookie = cookieStore.get("session")?.value;
@@ -111,7 +119,7 @@ export async function getCurrentUser(): Promise<User | null> {
     // Invalid, expired or revoked session
     return null;
   }
-}
+});
 
 export async function isAuthenticated() {
   const user = await getCurrentUser();
