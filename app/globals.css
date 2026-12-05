@@ -23,8 +23,29 @@
   --color-dark-300: #242633;
 
   --font-mona-sans: "Mona Sans", sans-serif;
-
   --bg-pattern: url("/pattern.png");
+
+  /* Candor brand */
+  --color-hero: #0d0b1e;
+  --color-hero-2: #18153a;
+  --color-on-hero: #eeeaff;
+  --color-on-hero-2: #a8a2d6;
+  --color-paper: #efedf8;
+  --color-ink: #1b1640;
+  --color-ink-2: #5a5486;
+  --color-accent: #b9b0ff;
+  --color-soft: #dedaf2;
+  --color-coral: #ff7a59;
+  --color-mint: #7ef0c1;
+  --color-mark: #ffd6d2;
+  --color-bad: #e0361b;
+  --color-good: #1f7a4d;
+}
+
+@theme inline {
+  --font-display: var(--font-oswald), sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 :root {
@@ -113,7 +134,6 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
@@ -405,3 +425,15 @@
 @utility animate-bounce-slow {
   animation: bounce-slow 2s ease-in-out infinite;
 }
+
+/* Candor loader */
+#candor-loader{position:fixed;inset:0;z-index:50;background:var(--color-hero);display:flex;align-items:center;justify-content:center;transition:opacity .6s ease,filter .6s ease}
+#candor-loader.out{opacity:0;filter:blur(8px);pointer-events:none}
+#candor-loader.out .ldw{transform:scale(1.08);transition:transform .6s ease}
+.ldw{display:flex;align-items:center;font:500 64px/1 var(--font-oswald),sans-serif;letter-spacing:.06em;color:var(--color-on-hero)}
+.ldw span{opacity:0;filter:blur(10px);animation:ldin .5s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes ldin{to{opacity:1;filter:none}}
+.ldo{width:62px;height:62px;margin:0 .03em}
+.ldo path{stroke-dasharray:1.05 1;stroke-dashoffset:1.05;animation:lddraw .8s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes lddraw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.ldw span{animation:none;opacity:1;filter:none}.ldo path{animation:none;stroke-dashoffset:0}#candor-loader{transition-duration:.2s}#candor-loader.out .ldw{transform:none}}
