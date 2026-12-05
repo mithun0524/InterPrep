@@ -2,9 +2,11 @@ import { notFound } from "next/navigation";
 
 import { Home } from "@/components/app/Home";
 import { InterviewRoom, type RoomState } from "@/components/app/InterviewRoom";
+import { ReportMessage, ReportView } from "@/components/app/ReportView";
 import { TopBar } from "@/components/app/TopBar";
 import { Landing } from "@/components/landing/Landing";
 import { fixtures } from "@/lib/fixtures";
+import { adaptLegacyFeedback } from "@/lib/interview-model";
 
 // Dev only, fixtures only: must never touch Firebase (no getCurrentUser, no readers).
 const SCREENS = ["landing", "home", "room", "report", "progress"];
@@ -25,6 +27,31 @@ function homeData(state?: string) {
   if (state === "empty") return { ...fixtures, interviews: [], feedbackMap: {} };
   if (state === "limit") return { ...fixtures, usage: { ...fixtures.usage, used: 3, left: 0 } };
   return fixtures;
+}
+
+// Report variants: ?state=processing | nothing | legacy | norecording.
+function reportScreen(state?: string) {
+  const { interview, feedback } = fixtures.report;
+  if (state === "processing")
+    return <ReportMessage title={interview.title} message="Your call is still processing. Try again in a moment." retry />;
+  if (state === "nothing")
+    return (
+      <ReportMessage title={interview.title} message="Nothing was answered, so there is nothing to score." retry={false} />
+    );
+  if (state === "legacy") {
+    const legacy = adaptLegacyFeedback({
+      id: "fb-legacy",
+      interviewId: interview.id,
+      userId: interview.userId,
+      createdAt: interview.createdAt,
+      totalScore: feedback.totalScore,
+      categoryScores: feedback.categoryScores,
+      finalAssessment: feedback.verdict,
+    });
+    return <ReportView interview={interview} feedback={legacy} />;
+  }
+  const recordingUrl = state === "norecording" ? null : "/dev/preview/recording";
+  return <ReportView interview={interview} feedback={{ ...feedback, recordingUrl }} />;
 }
 
 export default async function PreviewPage({
@@ -53,11 +80,13 @@ export default async function PreviewPage({
     );
   }
 
-  const active = screen === "progress" ? "progress" : "home";
+  const active = screen === "progress" ? "progress" : screen === "home" ? "home" : undefined;
   return (
     <div className="min-h-screen bg-paper text-ink">
       <TopBar active={active} usage={data.usage} userInitial="M" />
-      {screen === "home" ? (
+      {screen === "report" ? (
+        reportScreen(state)
+      ) : screen === "home" ? (
         <Home
           interviews={data.interviews}
           feedbackMap={data.feedbackMap}

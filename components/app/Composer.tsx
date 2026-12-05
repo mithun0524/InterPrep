@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { createInterview } from "@/lib/actions/general.action";
+import { createInterview, retakeInterview } from "@/lib/actions/general.action";
 import type { CreateInterviewInput } from "@/lib/schemas";
 
 const MAX_PDF_BYTES = 2 * 1024 * 1024;
@@ -15,21 +15,23 @@ const TABS = [
 ] as const;
 type Kind = (typeof TABS)[number]["kind"];
 
-// Shared by the composer and every "Practise <area>" button: one pending flag, one inline error.
+// Shared by the composer, every "Practise <area>" button and "Retake interview": one pending flag, one inline error.
 export function useStartInterview() {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const run = (input: CreateInterviewInput) => {
+  const go = (action: () => ReturnType<typeof createInterview>) => {
     if (pending) return;
     setError(null);
     start(async () => {
-      const res = await createInterview(input).catch(() => ({ success: false as const, message: "Something went wrong. Try again." }));
+      const res = await action().catch(() => ({ success: false as const, message: "Something went wrong. Try again." }));
       if (res.success) router.push(`/interview/${res.id}`);
       else setError(res.message);
     });
   };
-  return { run, pending, error, setError };
+  const run = (input: CreateInterviewInput) => go(() => createInterview(input));
+  const retake = (id: string) => go(() => retakeInterview(id));
+  return { run, retake, pending, error, setError };
 }
 
 export function Composer({ limitLine }: { limitLine: string | null }) {

@@ -1,20 +1,34 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-import { getInterviewById } from "@/lib/interviews";
+import { ReportMessage, ReportView } from "@/components/app/ReportView";
+import { createFeedback } from "@/lib/actions/general.action";
 import { getCurrentUser } from "@/lib/actions/auth.action";
+import { getFeedbackByInterviewId, getInterviewById } from "@/lib/interviews";
 
-// Placeholder: Task 13 replaces this.
 export default async function FeedbackPage({ params }: RouteParams) {
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
   const interview = await getInterviewById(id, user.id);
-  if (!interview) redirect("/");
+  if (!interview) notFound();
+
+  const read = () => getFeedbackByInterviewId({ interviewId: id, userId: user.id });
+  let feedback = await read();
+  if (feedback) return <ReportView interview={interview} feedback={feedback} />;
+
+  // Never called: nothing to score yet, so back to the room.
+  if (!interview.vapiCallId) redirect(`/interview/${id}`);
+
+  // Covers a tab closed right after the call: write the feedback now (can take ~16s), once.
+  const res = await createFeedback({ interviewId: id });
+  if (res.success) feedback = await read();
+  if (feedback) return <ReportView interview={interview} feedback={feedback} />;
 
   return (
-    <main className="mx-auto max-w-[1120px] px-10 py-10">
-      <h1 className="font-display text-4xl font-light">{interview.title}</h1>
-      <p className="mt-3 text-ink-2">Coming soon</p>
-    </main>
+    <ReportMessage
+      title={interview.title}
+      message={res.success ? "Your call is still processing. Try again in a moment." : res.message}
+      retry={res.success || res.retry}
+    />
   );
 }
