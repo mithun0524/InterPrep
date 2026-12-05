@@ -84,7 +84,8 @@ export function ProgressView({
     (series.length === 1 ? [series[0], series[0]] : series)
       .map((s, i, xs) => `${(4 + (i * 152) / (xs.length - 1)).toFixed(1)},${(span ? 40 - ((s - lo) / span) * 28 : 26).toFixed(1)}`)
       .join(" ");
-  const low = new Set(p.weakestCategories.map((c) => c.name));
+  // The mock marks only the single weakest category.
+  const low = new Set(p.weakestCategories.slice(0, 1).map((c) => c.name));
 
   return (
     <main className="progress">
