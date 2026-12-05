@@ -7,7 +7,7 @@ InterPrep is an intelligent, real-time voice interview preparation application t
 - 🤖 **AI-Powered Interviews**: Practice with intelligent AI that simulates real interview scenarios
 - 🎙️ **Voice-Based Interaction**: Real-time voice conversations for authentic interview practice
 - 📊 **Instant Feedback**: Get detailed feedback and scores on your performance
-- 🎯 **Multiple Interview Types**: Technical, Behavioral, and Mixed interviews
+- 🎯 **Multiple Interview Types**: Technical, Behavioral, and Mixed interviews, set up by role, level and tech stack
 - 📚 **Interview History**: Track your progress and review past interviews
 - 🔐 **Secure Authentication**: Firebase-based authentication system
 
@@ -33,14 +33,23 @@ npm install
 ```
 
 3. Set up environment variables
-Create a `.env.local` file with your Firebase and Vapi credentials
+```bash
+cp .env.example .env.local
+```
+Fill in the Firebase web config, a Firebase Admin service account, a Google AI Studio key and the Vapi public key. Each variable is described in `.env.example`.
 
-4. Run the development server
+4. Deploy the Firestore index and rules (once per Firebase project)
+```bash
+npx firebase-tools deploy --only firestore
+```
+The dashboard query needs the `interviews (userId, createdAt desc)` index. The rules deny direct client access; all data goes through the server.
+
+5. Run the development server
 ```bash
 npm run dev
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
+6. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 ## 🛠️ Tech Stack
 

@@ -1,0 +1,68 @@
+import "server-only";
+
+import { db } from "@/firebase/admin";
+
+// Plain server functions, not server actions: callers pass a userId taken from the session.
+
+// Returns the interview only if it belongs to userId.
+export async function getInterviewById(
+  id: string,
+  userId: string
+): Promise<Interview | null> {
+  const doc = await db.collection("interviews").doc(id).get();
+  const data = doc.data() as Omit<Interview, "id"> | undefined;
+
+  if (!data || data.userId !== userId) return null;
+  return { ...data, id: doc.id };
+}
+
+export async function getFeedbackByInterviewId(
+  params: GetFeedbackByInterviewIdParams
+): Promise<Feedback | null> {
+  const { interviewId, userId } = params;
+
+  const querySnapshot = await db
+    .collection("feedback")
+    .where("interviewId", "==", interviewId)
+    .where("userId", "==", userId)
+    .limit(1)
+    .get();
+
+  if (querySnapshot.empty) return null;
+
+  const feedbackDoc = querySnapshot.docs[0];
+  return { id: feedbackDoc.id, ...feedbackDoc.data() } as Feedback;
+}
+
+// All of a user's feedback in one query, keyed by interview id (avoids one query per card).
+export async function getFeedbackMapByUserId(
+  userId: string
+): Promise<Record<string, Feedback>> {
+  const snapshot = await db
+    .collection("feedback")
+    .where("userId", "==", userId)
+    .get();
+
+  return Object.fromEntries(
+    snapshot.docs.map((doc) => {
+      const fb = { id: doc.id, ...doc.data() } as Feedback;
+      return [fb.interviewId, fb];
+    })
+  );
+}
+
+export async function getInterviewsByUserId(
+  userId: string
+): Promise<Interview[]> {
+  // Requires composite index: interviews(userId ASC, createdAt DESC) — see firestore.indexes.json
+  const ordered = await db
+    .collection("interviews")
+    .where("userId", "==", userId)
+    .orderBy("createdAt", "desc")
+    .get();
+
+  return ordered.docs.map((doc) => {
+    const data = doc.data() as Omit<Interview, "id">;
+    return { ...data, id: doc.id } as Interview;
+  });
+}

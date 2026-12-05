@@ -6,21 +6,24 @@ import { redirect } from "next/navigation";
 import {
   getFeedbackByInterviewId,
   getInterviewById,
-} from "@/lib/actions/general.action";
+} from "@/lib/interviews";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/actions/auth.action";
 
 const Feedback = async ({ params }: RouteParams) => {
   const { id } = await params;
   const user = await getCurrentUser();
+  if (!user) redirect("/sign-in");
 
-  const interview = await getInterviewById(id);
+  const interview = await getInterviewById(id, user.id);
   if (!interview) redirect("/");
 
   const feedback = await getFeedbackByInterviewId({
     interviewId: id,
-    userId: user?.id!,
+    userId: user.id,
   });
+  // No result yet: send the user to take the interview instead of a blank report.
+  if (!feedback) redirect(`/interview/${id}`);
 
   return (
     <section className="section-feedback">
@@ -39,7 +42,7 @@ const Feedback = async ({ params }: RouteParams) => {
             <p>
               Overall Impression:{" "}
               <span className="text-primary-200 font-bold">
-                {feedback?.totalScore}
+                {feedback.totalScore}
               </span>
               /100
             </p>
@@ -49,7 +52,7 @@ const Feedback = async ({ params }: RouteParams) => {
           <div className="flex flex-row gap-2">
             <Image src="/calendar.svg" width={22} height={22} alt="calendar" />
             <p>
-              {feedback?.createdAt
+              {feedback.createdAt
                 ? dayjs(feedback.createdAt).format("MMM D, YYYY h:mm A")
                 : "N/A"}
             </p>
@@ -59,12 +62,12 @@ const Feedback = async ({ params }: RouteParams) => {
 
       <hr />
 
-      <p>{feedback?.finalAssessment}</p>
+      <p>{feedback.finalAssessment}</p>
 
       {/* Interview Breakdown */}
       <div className="flex flex-col gap-4">
         <h2>Breakdown of the Interview:</h2>
-        {feedback?.categoryScores?.map((category, index) => (
+        {feedback.categoryScores?.map((category, index) => (
           <div key={index}>
             <p className="font-bold">
               {index + 1}. {category.name} ({category.score}/100)
@@ -77,7 +80,7 @@ const Feedback = async ({ params }: RouteParams) => {
       <div className="flex flex-col gap-3">
         <h3>Strengths</h3>
         <ul>
-          {feedback?.strengths?.map((strength, index) => (
+          {feedback.strengths?.map((strength, index) => (
             <li key={index}>{strength}</li>
           ))}
         </ul>
@@ -86,29 +89,28 @@ const Feedback = async ({ params }: RouteParams) => {
       <div className="flex flex-col gap-3">
         <h3>Areas for Improvement</h3>
         <ul>
-          {feedback?.areasForImprovement?.map((area, index) => (
+          {feedback.areasForImprovement?.map((area, index) => (
             <li key={index}>{area}</li>
           ))}
         </ul>
       </div>
 
       <div className="buttons">
-        <Button className="btn-secondary flex-1">
-          <Link href="/" className="flex w-full justify-center">
-            <p className="text-sm font-semibold text-primary-200 text-center">
-              Back to dashboard
-            </p>
+        <Button asChild className="btn-secondary flex-1">
+          <Link
+            href="/"
+            className="flex w-full justify-center text-sm font-semibold text-primary-200"
+          >
+            Back to dashboard
           </Link>
         </Button>
 
-        <Button className="btn-primary flex-1">
+        <Button asChild className="btn-primary flex-1">
           <Link
             href={`/interview/${id}`}
-            className="flex w-full justify-center"
+            className="flex w-full justify-center text-sm font-semibold text-black"
           >
-            <p className="text-sm font-semibold text-black text-center">
-              Retake Interview
-            </p>
+            Retake Interview
           </Link>
         </Button>
       </div>

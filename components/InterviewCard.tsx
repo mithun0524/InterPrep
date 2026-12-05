@@ -5,26 +5,11 @@ import Image from "next/image";
 import { Button } from "./ui/button";
 import DisplayTechIcons from "./DisplayTechIcons";
 
-import { cn, getRandomInterviewCover } from "@/lib/utils";
-import { getFeedbackByInterviewId } from "@/lib/actions/general.action";
+import { cn, getInterviewCover, normalizeInterviewType } from "@/lib/utils";
 
-const InterviewCard = async ({
-  interviewId,
-  userId,
-  role,
-  type,
-  techstack,
-  createdAt,
-}: InterviewCardProps) => {
-  const feedback =
-    userId && interviewId
-      ? await getFeedbackByInterviewId({
-          interviewId,
-          userId,
-        })
-      : null;
-
-  const normalizedType = /mix/gi.test(type) ? "Mixed" : type;
+const InterviewCard = ({ interview, feedback }: InterviewCardProps) => {
+  const { id: interviewId, role, type, techstack, createdAt } = interview;
+  const normalizedType = normalizeInterviewType(type);
 
   const badgeColor =
     {
@@ -53,7 +38,7 @@ const InterviewCard = async ({
 
           {/* Cover Image */}
           <Image
-            src={getRandomInterviewCover()}
+            src={getInterviewCover(interview)}
             alt="cover-image"
             width={90}
             height={90}
@@ -77,7 +62,7 @@ const InterviewCard = async ({
 
             <div className="flex flex-row gap-2 items-center">
               <Image src="/star.svg" width={22} height={22} alt="star" />
-              <p>{feedback?.totalScore || "---"}/100</p>
+              <p>{feedback?.totalScore ?? "---"}/100</p>
             </div>
           </div>
 
@@ -91,7 +76,7 @@ const InterviewCard = async ({
         <div className="flex flex-row justify-between">
           <DisplayTechIcons techStack={techstack} />
 
-          <Button className="btn-primary">
+          <Button asChild className="btn-primary">
             <Link
               href={
                 feedback

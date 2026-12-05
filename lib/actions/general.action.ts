@@ -1,24 +1,99 @@
 "use server";
 
+import { z } from "zod";
 import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
 
 import { db } from "@/firebase/admin";
-import { feedbackSchema } from "@/constants";
+import {
+  feedbackSchema,
+  GEMINI_MODEL,
+  interviewSetupSchema,
+} from "@/constants";
+import { getCurrentUser } from "@/lib/actions/auth.action";
+import { getRandomInterviewCover } from "@/lib/utils";
+import { getFeedbackByInterviewId, getInterviewById } from "@/lib/interviews";
 
-export async function createFeedback(params: CreateFeedbackParams) {
-  const { interviewId, userId, transcript, feedbackId } = params;
+// Bounds on what a client may send us, so one call can't run up the model bill.
+const MAX_TRANSCRIPT_MESSAGES = 400;
+const MAX_TRANSCRIPT_CHARS = 60_000;
+
+export async function createInterview(input: InterviewSetup) {
+  const user = await getCurrentUser();
+  if (!user) return { success: false, message: "Not signed in." };
+
+  const parsed = interviewSetupSchema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Please check the interview details." };
+
+  const { role, level, type, amount } = parsed.data;
+  const techstack = parsed.data.techstack
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 8);
 
   try {
-    const formattedTranscript = transcript
-      .map(
-        (sentence: { role: string; content: string }) =>
-          `- ${sentence.role}: ${sentence.content}\n`
-      )
-      .join("");
-
     const { object } = await generateObject({
-      model: google("gemini-2.5-flash-001", {
+      model: google(GEMINI_MODEL),
+      schema: z.object({ questions: z.array(z.string()).min(1) }),
+      prompt: `Prepare questions for a job interview.
+        The job role is: ${role}
+        The job experience level is: ${level}
+        The tech stack used in the job is: ${techstack.join(", ") || "not specified"}
+        The focus between behavioural and technical questions should lean towards: ${type}
+        The amount of questions required is: ${amount}
+        The questions are going to be read by a voice assistant so do not use "/" or "*" or any other special characters which might break the voice assistant.`,
+    });
+
+    const interview = {
+      role,
+      type,
+      level,
+      techstack,
+      questions: object.questions.slice(0, amount),
+      userId: user.id,
+      finalized: true,
+      coverImage: getRandomInterviewCover(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const docRef = await db.collection("interviews").add(interview);
+    return { success: true, id: docRef.id };
+  } catch (error) {
+    console.error("Error creating interview:", error);
+    return { success: false, message: "Failed to create the interview. Please try again." };
+  }
+}
+
+export async function createFeedback(params: CreateFeedbackParams) {
+  const { interviewId, transcript } = params;
+
+  // Server actions are public endpoints: identity comes from the session only.
+  const user = await getCurrentUser();
+  if (!user) return { success: false, message: "Not signed in." };
+
+  const interview = await getInterviewById(interviewId, user.id);
+  if (!interview) return { success: false, message: "Interview not found." };
+
+  if (!Array.isArray(transcript) || transcript.length > MAX_TRANSCRIPT_MESSAGES)
+    return { success: false, message: "Invalid transcript." };
+
+  // Nothing said by the candidate means nothing to score.
+  if (!transcript.some((m) => m?.role === "user" && m?.content?.trim()))
+    return { success: false, message: "No answers were recorded." };
+
+  const formattedTranscript = transcript
+    .filter((m) => typeof m?.content === "string" && typeof m?.role === "string")
+    .map((m) => `- ${m.role}: ${m.content}\n`)
+    .join("");
+
+  if (formattedTranscript.length > MAX_TRANSCRIPT_CHARS)
+    return { success: false, message: "Transcript too long." };
+
+  try {
+    const { object } = await generateObject({
+      model: google(GEMINI_MODEL, {
         structuredOutputs: false,
       }),
       schema: feedbackSchema,
@@ -30,115 +105,49 @@ export async function createFeedback(params: CreateFeedbackParams) {
         Please score the candidate from 0 to 100 in the following areas. Do not add categories other than the ones provided:
         - **Communication Skills**: Clarity, articulation, structured responses.
         - **Technical Knowledge**: Understanding of key concepts for the role.
-        - **Problem-Solving**: Ability to analyze problems and propose solutions.
-        - **Cultural & Role Fit**: Alignment with company values and job role.
-        - **Confidence & Clarity**: Confidence in responses, engagement, and clarity.
+        - **Problem Solving**: Ability to analyze problems and propose solutions.
+        - **Cultural Fit**: Alignment with company values and job role.
+        - **Confidence and Clarity**: Confidence in responses, engagement, and clarity.
         `,
       system:
         "You are a professional interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories",
     });
 
+    // Clamp model output and derive the total from the categories so they always agree.
+    const categoryScores = object.categoryScores.map((c) => ({
+      ...c,
+      score: Math.round(Math.min(100, Math.max(0, c.score))),
+    }));
+    const totalScore = Math.round(
+      categoryScores.reduce((sum, c) => sum + c.score, 0) / categoryScores.length
+    );
+
     const feedback = {
-      interviewId: interviewId,
-      userId: userId,
-      totalScore: object.totalScore,
-      categoryScores: object.categoryScores,
+      interviewId,
+      userId: user.id,
+      totalScore,
+      categoryScores,
       strengths: object.strengths,
       areasForImprovement: object.areasForImprovement,
       finalAssessment: object.finalAssessment,
       createdAt: new Date().toISOString(),
     };
 
-    let feedbackRef;
-
-    if (feedbackId) {
-      feedbackRef = db.collection("feedback").doc(feedbackId);
-    } else {
-      feedbackRef = db.collection("feedback").doc();
-    }
+    // One feedback doc per (user, interview): a retake replaces the previous result.
+    // Deterministic id so concurrent submits can't create duplicates; older docs keep theirs.
+    const existing = await getFeedbackByInterviewId({
+      interviewId,
+      userId: user.id,
+    });
+    const feedbackRef = db
+      .collection("feedback")
+      .doc(existing?.id ?? `${user.id}_${interviewId}`);
 
     await feedbackRef.set(feedback);
 
     return { success: true, feedbackId: feedbackRef.id };
   } catch (error) {
     console.error("Error saving feedback:", error);
-    return { success: false };
+    return { success: false, message: "Failed to generate feedback." };
   }
-}
-
-export async function getInterviewById(id: string): Promise<Interview | null> {
-  const interview = await db.collection("interviews").doc(id).get();
-
-  return interview.data() as Interview | null;
-}
-
-export async function getFeedbackByInterviewId(
-  params: GetFeedbackByInterviewIdParams
-): Promise<Feedback | null> {
-  const { interviewId, userId } = params;
-
-  const querySnapshot = await db
-    .collection("feedback")
-    .where("interviewId", "==", interviewId)
-    .where("userId", "==", userId)
-    .limit(1)
-    .get();
-
-  if (querySnapshot.empty) return null;
-
-  const feedbackDoc = querySnapshot.docs[0];
-  return { id: feedbackDoc.id, ...feedbackDoc.data() } as Feedback;
-}
-
-export async function getLatestInterviews(
-  params: GetLatestInterviewsParams
-): Promise<Interview[] | null> {
-  const { userId, limit = 20 } = params;
-
-  // To avoid requiring a composite index for (userId != X) + orderBy(createdAt),
-  // fetch recent finalized interviews ordered by createdAt and filter out the
-  // current user's interviews in-memory. We fetch a slightly larger batch
-  // (limit * 2) to compensate for filtering.
-  const fetchLimit = Math.max(limit * 2, limit + 10);
-
-  // Fetch a batch of finalized interviews (no server-side ordering) and
-  // sort by createdAt in-memory to avoid requiring composite indexes.
-  const snapshot = await db
-    .collection("interviews")
-    .where("finalized", "==", true)
-    .limit(fetchLimit)
-    .get();
-
-  const results = snapshot.docs
-    .map((doc) => {
-      const data = doc.data() as Omit<Interview, "id">;
-      return { ...data, id: doc.id } as Interview;
-    })
-    .sort((a, b) => {
-      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return bTime - aTime;
-    })
-    .filter((iv) => iv.userId !== userId)
-    .slice(0, limit);
-
-  return results as Interview[];
-}
-
-
-export async function getInterviewsByUserId(
-  userId: string
-): Promise<Interview[] | null> {
-  // Fetch interviews without orderBy to avoid requiring composite index
-  // Server-side ordered query (requires composite index: userId + createdAt)
-  const ordered = await db
-    .collection("interviews")
-    .where("userId", "==", userId)
-    .orderBy("createdAt", "desc")
-    .get();
-
-  return ordered.docs.map((doc) => {
-    const data = doc.data() as Omit<Interview, "id">;
-    return { ...data, id: doc.id } as Interview;
-  });
 }

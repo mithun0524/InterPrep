@@ -97,6 +97,13 @@ export const mappings = {
   "aws amplify": "amplify",
 };
 
+// Gemini model for question generation and feedback. Stable ID, no "-001" suffix.
+export const GEMINI_MODEL = "gemini-2.5-flash";
+
+export const INTERVIEW_TYPES = ["Technical", "Behavioral", "Mixed"] as const;
+export const INTERVIEW_LEVELS = ["Junior", "Mid", "Senior"] as const;
+export const MAX_QUESTIONS = 10;
+
 export const interviewer: CreateAssistantDTO = {
   name: "Interviewer",
   firstMessage:
@@ -117,7 +124,7 @@ export const interviewer: CreateAssistantDTO = {
   },
   model: {
     provider: "openai",
-    model: "gpt-4",
+    model: "gpt-4o",
     messages: [
       {
         role: "system",
@@ -143,7 +150,7 @@ If unsure, redirect the candidate to HR for more details.
 
 Conclude the interview properly:
 Thank the candidate for their time.
-Inform them that the company will reach out soon with feedback.
+Tell them this was a practice interview and that their written feedback will be ready once they end the call.
 End the conversation on a polite and positive note.
 
 
@@ -156,7 +163,6 @@ End the conversation on a polite and positive note.
 };
 
 export const feedbackSchema = z.object({
-  totalScore: z.number(),
   categoryScores: z.tuple([
     z.object({
       name: z.literal("Communication Skills"),
@@ -204,27 +210,10 @@ export const interviewCovers = [
   "/yahoo.png",
 ];
 
-export const dummyInterviews: Interview[] = [
-  {
-    id: "1",
-    userId: "user1",
-    role: "Frontend Developer",
-    type: "Technical",
-    techstack: ["React", "TypeScript", "Next.js", "Tailwind CSS"],
-    level: "Junior",
-    questions: ["What is React?"],
-    finalized: false,
-    createdAt: "2024-03-15T10:00:00Z",
-  },
-  {
-    id: "2",
-    userId: "user1",
-    role: "Full Stack Developer",
-    type: "Mixed",
-    techstack: ["Node.js", "Express", "MongoDB", "React"],
-    level: "Senior",
-    questions: ["What is Node.js?"],
-    finalized: false,
-    createdAt: "2024-03-14T15:30:00Z",
-  },
-];
+export const interviewSetupSchema = z.object({
+  role: z.string().trim().min(2, "Enter a job role").max(80),
+  level: z.enum(INTERVIEW_LEVELS),
+  type: z.enum(INTERVIEW_TYPES),
+  techstack: z.string().trim().max(200),
+  amount: z.coerce.number().int().min(1).max(MAX_QUESTIONS),
+});

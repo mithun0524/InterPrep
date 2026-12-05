@@ -15,6 +15,7 @@ interface Feedback {
 
 interface Interview {
   id: string;
+  coverImage?: string;
   role: string;
   level: string;
   questions: string[];
@@ -27,9 +28,7 @@ interface Interview {
 
 interface CreateFeedbackParams {
   interviewId: string;
-  userId: string;
   transcript: { role: string; content: string }[];
-  feedbackId?: string;
 }
 
 interface User {
@@ -39,21 +38,14 @@ interface User {
 }
 
 interface InterviewCardProps {
-  interviewId?: string;
-  userId?: string;
-  role: string;
-  type: string;
-  techstack: string[];
-  createdAt?: string;
+  interview: Interview;
+  feedback?: Feedback;
 }
 
 interface AgentProps {
   userName: string;
-  userId?: string;
-  interviewId?: string;
-  feedbackId?: string;
-  type: "generate" | "interview";
-  questions?: string[];
+  interviewId: string;
+  questions: string[];
 }
 
 interface RouteParams {
@@ -66,31 +58,22 @@ interface GetFeedbackByInterviewIdParams {
   userId: string;
 }
 
-interface GetLatestInterviewsParams {
-  userId: string;
-  limit?: number;
-}
-
 interface SignInParams {
-  email: string;
   idToken: string;
 }
 
 interface SignUpParams {
-  uid: string;
   name: string;
-  email: string;
-  password: string;
+  idToken: string;
 }
 
 type FormType = "sign-in" | "sign-up";
 
-interface InterviewFormProps {
-  interviewId: string;
+interface InterviewSetup {
   role: string;
   level: string;
   type: string;
-  techstack: string[];
+  techstack: string;
   amount: number;
 }
 
