@@ -1,3 +1,5 @@
+import "server-only";
+
 import { cache } from "react";
 
 import { FREE_MONTHLY_INTERVIEWS } from "@/constants";
