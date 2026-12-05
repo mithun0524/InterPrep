@@ -180,6 +180,23 @@ export async function getFeedbackByInterviewId(
   return { id: feedbackDoc.id, ...feedbackDoc.data() } as Feedback;
 }
 
+// All of a user's feedback in one query, keyed by interview id (avoids one query per card).
+export async function getFeedbackMapByUserId(
+  userId: string
+): Promise<Record<string, Feedback>> {
+  const snapshot = await db
+    .collection("feedback")
+    .where("userId", "==", userId)
+    .get();
+
+  return Object.fromEntries(
+    snapshot.docs.map((doc) => {
+      const fb = { id: doc.id, ...doc.data() } as Feedback;
+      return [fb.interviewId, fb];
+    })
+  );
+}
+
 export async function getInterviewsByUserId(
   userId: string
 ): Promise<Interview[]> {

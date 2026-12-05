@@ -2,7 +2,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 
 import Agent from "@/components/Agent";
-import { getRandomInterviewCover } from "@/lib/utils";
+import { getInterviewCover, normalizeInterviewType } from "@/lib/utils";
 
 import { getInterviewById } from "@/lib/actions/general.action";
 import { getCurrentUser } from "@/lib/actions/auth.action";
@@ -23,7 +23,7 @@ const InterviewDetails = async ({ params }: RouteParams) => {
         <div className="flex flex-row gap-4 items-center max-sm:flex-col">
           <div className="flex flex-row gap-4 items-center">
             <Image
-              src={getRandomInterviewCover()}
+              src={getInterviewCover(interview)}
               alt="cover-image"
               width={40}
               height={40}
@@ -36,7 +36,7 @@ const InterviewDetails = async ({ params }: RouteParams) => {
         </div>
 
         <p className="bg-dark-200 px-4 py-2 rounded-lg h-fit">
-          {interview.type}
+          {normalizeInterviewType(interview.type)}
         </p>
       </div>
 

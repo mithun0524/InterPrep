@@ -5,18 +5,22 @@ import { Button } from "@/components/ui/button";
 import InterviewCard from "@/components/InterviewCard";
 
 import { getCurrentUser } from "@/lib/actions/auth.action";
-import { getInterviewsByUserId } from "@/lib/actions/general.action";
+import {
+  getFeedbackMapByUserId,
+  getInterviewsByUserId,
+} from "@/lib/actions/general.action";
 
 async function Home() {
   const user = await getCurrentUser();
 
-  let userInterviews = [] as Interview[];
+  const [userInterviews, feedbackByInterview] = user
+    ? await Promise.all([
+        getInterviewsByUserId(user.id),
+        getFeedbackMapByUserId(user.id),
+      ])
+    : [[] as Interview[], {} as Record<string, Feedback>];
 
-  if (user?.id) {
-    userInterviews = (await getInterviewsByUserId(user.id)) ?? [];
-  }
-
-  const hasPastInterviews = (userInterviews?.length ?? 0) > 0;
+  const hasPastInterviews = userInterviews.length > 0;
 
   return (
     <>
@@ -52,15 +56,11 @@ async function Home() {
 
         <div className="interviews-section">
           {hasPastInterviews ? (
-            userInterviews?.map((interview) => (
+            userInterviews.map((interview) => (
               <InterviewCard
                 key={interview.id}
-                userId={user?.id}
-                interviewId={interview.id}
-                role={interview.role}
-                type={interview.type}
-                techstack={interview.techstack}
-                createdAt={interview.createdAt}
+                interview={interview}
+                feedback={feedbackByInterview[interview.id]}
               />
             ))
           ) : (

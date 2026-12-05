@@ -96,22 +96,21 @@ const Feedback = async ({ params }: RouteParams) => {
       </div>
 
       <div className="buttons">
-        <Button className="btn-secondary flex-1">
-          <Link href="/" className="flex w-full justify-center">
-            <p className="text-sm font-semibold text-primary-200 text-center">
-              Back to dashboard
-            </p>
+        <Button asChild className="btn-secondary flex-1">
+          <Link
+            href="/"
+            className="flex w-full justify-center text-sm font-semibold text-primary-200"
+          >
+            Back to dashboard
           </Link>
         </Button>
 
-        <Button className="btn-primary flex-1">
+        <Button asChild className="btn-primary flex-1">
           <Link
             href={`/interview/${id}`}
-            className="flex w-full justify-center"
+            className="flex w-full justify-center text-sm font-semibold text-black"
           >
-            <p className="text-sm font-semibold text-black text-center">
-              Retake Interview
-            </p>
+            Retake Interview
           </Link>
         </Button>
       </div>
