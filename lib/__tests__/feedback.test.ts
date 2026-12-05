@@ -8,6 +8,7 @@ const topic = (o: Record<string, unknown> = {}) => ({
   missing: "m", followUps: [{ question: "q", handledWell: true, note: "n" }], stronger: "st",
   startSec: 5, endSec: 40, ...o,
 });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const raw = (topics: any[], scores = [70, 70, 70, 70, 70]) => ({ verdict: "v", categoryScores: cats(scores), topics });
 const scored = (r: ReturnType<typeof normalizeFeedback>) => {
   if (r.kind !== "scored") throw new Error("expected scored");

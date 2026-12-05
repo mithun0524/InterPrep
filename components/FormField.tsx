@@ -29,10 +29,10 @@ const FormField = <T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className="label">{label}</FormLabel>
+          <FormLabel className="text-sm font-medium text-on-hero">{label}</FormLabel>
           <FormControl>
             <Input
-              className="input"
+              className="h-11 rounded-[14px] border-on-hero/10 bg-white/5 px-4 text-on-hero placeholder:text-on-hero-2/60 focus-visible:border-accent focus-visible:ring-accent/30"
               type={type}
               placeholder={placeholder}
               {...field}

@@ -64,17 +64,6 @@ interface User {
   id: string;
 }
 
-interface InterviewCardProps {
-  interview: Interview;
-  feedback?: Feedback;
-}
-
-interface AgentProps {
-  userName: string;
-  interviewId: string;
-  questions: string[];
-}
-
 interface RouteParams {
   params: Promise<Record<string, string>>;
   searchParams: Promise<Record<string, string>>;
@@ -96,6 +85,3 @@ interface SignUpParams {
 
 type FormType = "sign-in" | "sign-up";
 
-interface TechIconProps {
-  techStack: string[];
-}

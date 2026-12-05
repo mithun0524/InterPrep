@@ -22,9 +22,11 @@ const NOT_READY = { ready: false } as const;
 // `messages` or `artifact.messages`; recordingUrl in `artifact.recordingUrl` (deprecated) or top level.
 export function parseCall(json: unknown): ParsedCall {
   if (!json || typeof json !== "object") return NOT_READY;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const c = json as Record<string, any>;
   if (c.status !== "ended") return NOT_READY;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const raw: any[] = Array.isArray(c.artifact?.messages)
     ? c.artifact.messages
     : Array.isArray(c.messages)

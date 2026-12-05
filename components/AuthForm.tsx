@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import Link from "next/link";
-import Image from "next/image";
 import { toast } from "sonner";
 import { auth } from "@/firebase/client";
 import { useForm } from "react-hook-form";
@@ -123,66 +122,63 @@ const AuthForm = ({ type }: { type: FormType }) => {
   const isSignIn = type === "sign-in";
 
   return (
-    <div className="card-border lg:min-w-[566px]">
-      <div className="flex flex-col gap-6 card py-14 px-10">
-        <div className="flex flex-row gap-2 justify-center items-center">
-          <Image src="/logo.svg" alt="logo" height={32} width={38} />
-          <h2 className="text-primary-100 gradient-text">InterPrep</h2>
-        </div>
+    <div className="w-full max-w-[440px] rounded-3xl bg-hero-2 px-8 py-10 sm:px-10">
+      <h1 className="font-display text-4xl font-light leading-none">
+        {isSignIn ? "Sign in to Candor" : "Create your Candor account"}
+      </h1>
+      <p className="mt-3 text-sm text-on-hero-2">
+        {isSignIn
+          ? "Pick up where you left off."
+          : "Three free interviews every month."}
+      </p>
 
-        <h3 className="text-center">Master Your Interview Skills with AI</h3>
-
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="w-full space-y-6 mt-4 form"
-          >
-            {!isSignIn && (
-              <FormField
-                control={form.control}
-                name="name"
-                label="Name"
-                placeholder="Your Name"
-                type="text"
-              />
-            )}
-
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 w-full space-y-5">
+          {!isSignIn && (
             <FormField
               control={form.control}
-              name="email"
-              label="Email"
-              placeholder="Your email address"
-              type="email"
+              name="name"
+              label="Name"
+              placeholder="Your name"
+              type="text"
             />
+          )}
 
-            <FormField
-              control={form.control}
-              name="password"
-              label="Password"
-              placeholder="Enter your password"
-              type="password"
-            />
+          <FormField
+            control={form.control}
+            name="email"
+            label="Email"
+            placeholder="you@example.com"
+            type="email"
+          />
 
-            <Button
-              className="btn"
-              type="submit"
-              disabled={form.formState.isSubmitting}
-            >
-              {isSignIn ? "Sign In" : "Create an Account"}
-            </Button>
-          </form>
-        </Form>
+          <FormField
+            control={form.control}
+            name="password"
+            label="Password"
+            placeholder="Enter your password"
+            type="password"
+          />
 
-        <p className="text-center">
-          {isSignIn ? "No account yet?" : "Have an account already?"}
-          <Link
-            href={!isSignIn ? "/sign-in" : "/sign-up"}
-            className="font-bold text-user-primary ml-1"
+          <Button
+            type="submit"
+            disabled={form.formState.isSubmitting}
+            className="h-11 w-full cursor-pointer rounded-[14px] bg-accent text-[15px] font-semibold text-ink hover:bg-accent/85"
           >
-            {!isSignIn ? "Sign In" : "Sign Up"}
-          </Link>
-        </p>
-      </div>
+            {isSignIn ? "Sign in" : "Create account"}
+          </Button>
+        </form>
+      </Form>
+
+      <p className="mt-6 text-sm text-on-hero-2">
+        {isSignIn ? "No account yet?" : "Have an account already?"}
+        <Link
+          href={isSignIn ? "/sign-up" : "/sign-in"}
+          className="ml-1 font-semibold text-accent"
+        >
+          {isSignIn ? "Sign up" : "Sign in"}
+        </Link>
+      </p>
     </div>
   );
 };
