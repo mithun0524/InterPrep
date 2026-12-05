@@ -96,14 +96,6 @@ interface SignUpParams {
 
 type FormType = "sign-in" | "sign-up";
 
-interface InterviewSetup {
-  role: string;
-  level: string;
-  type: string;
-  techstack: string;
-  amount: number;
-}
-
 interface TechIconProps {
   techStack: string[];
 }

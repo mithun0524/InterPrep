@@ -64,3 +64,15 @@ export async function getInterviewsByUserId(
 
   return ordered.docs.map((doc) => adaptLegacyInterview({ ...doc.data(), id: doc.id }));
 }
+
+// Uses the same (userId ASC, createdAt DESC) index as the Home list.
+export async function getLatestInterview(userId: string): Promise<Interview | null> {
+  const snap = await db
+    .collection("interviews")
+    .where("userId", "==", userId)
+    .orderBy("createdAt", "desc")
+    .limit(1)
+    .get();
+  const doc = snap.docs[0];
+  return doc ? adaptLegacyInterview({ ...doc.data(), id: doc.id }) : null;
+}

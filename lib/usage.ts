@@ -8,15 +8,19 @@ export function nextResetUtc(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 
-export async function countStartedThisMonth(userId: string, now: Date = new Date()): Promise<number> {
+// Shared by the usage read and attachCall's transaction. Index: interviews(userId ASC, callStartedAt ASC).
+export async function startedThisMonthQuery(userId: string, now: Date = new Date()) {
   // lazy import: firebase admin needs env at import time, keep the month maths testable
   const { db } = await import("@/firebase/admin");
-  const snap = await db
+  return db
     .collection("interviews")
     .where("userId", "==", userId)
     .where("callStartedAt", ">=", monthStartUtc(now).toISOString())
-    .count()
-    .get();
+    .count();
+}
+
+export async function countStartedThisMonth(userId: string, now: Date = new Date()): Promise<number> {
+  const snap = await (await startedThisMonthQuery(userId, now)).get();
   return snap.data().count;
 }
 

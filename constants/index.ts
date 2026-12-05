@@ -129,9 +129,6 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
 
 export const GEMINI_MODEL = "gemini-2.5-flash";
 
-export const INTERVIEW_TYPES = ["Technical", "Behavioral", "Mixed"] as const;
-export const INTERVIEW_LEVELS = ["Junior", "Mid", "Senior"] as const;
-export const MAX_QUESTIONS = 10;
 
 export const interviewer: CreateAssistantDTO = {
   name: "Interviewer",
@@ -238,11 +235,3 @@ export const interviewCovers = [
   "/tiktok.png",
   "/yahoo.png",
 ];
-
-export const interviewSetupSchema = z.object({
-  role: z.string().trim().min(2, "Enter a job role").max(80),
-  level: z.enum(INTERVIEW_LEVELS),
-  type: z.enum(INTERVIEW_TYPES),
-  techstack: z.string().trim().max(200),
-  amount: z.coerce.number().int().min(1).max(MAX_QUESTIONS),
-});
