@@ -1,7 +1,5 @@
 import { Reveal } from "./Reveal";
-
-// Static bars from the mock's wave at t=0; CSS moves them (wavebar) instead of a JS loop.
-const WAVE = Array.from({ length: 60 }, (_, x) => Math.round(4 + Math.abs(Math.sin(x * 0.5) * Math.cos(x * 0.13)) * 24));
+import { WaveBars } from "./WaveBars";
 
 export function HowItWorks() {
   return (
@@ -43,11 +41,7 @@ export function HowItWorks() {
                 <br />
                 <span>&quot;You said you cut load time by 40%. What did you try first that didn&apos;t work?&quot;</span>
               </div>
-              <svg viewBox="0 0 300 60" aria-hidden="true">
-                {WAVE.map((h, x) => (
-                  <rect key={x} x={x * 5} y={30 - h} width="2.4" height={h * 2} style={{ animationDelay: `${(-x * 0.06).toFixed(2)}s` }} />
-                ))}
-              </svg>
+              <WaveBars />
             </div>
           </div>
           <div>
