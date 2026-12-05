@@ -81,7 +81,21 @@ export function InterviewRoom({
     lineTok: 0,
     lineRole: "interviewer" as Role,
     lineFinal: true,
+    capRaf: 0,
+    starting: false, // a start() is in flight or a call exists
+    gen: 0, // bumped when a start is abandoned, so its awaits bail out
+    ended: false, // one-shot: call-end and the End fallback never both finish the call
+    attach: null as Promise<boolean> | null, // attachCall result, once called
+    timers: new Set<ReturnType<typeof setTimeout>>(),
   });
+
+  function later(fn: () => void, ms: number) {
+    const t = setTimeout(() => {
+      live.current.timers.delete(t);
+      fn();
+    }, ms);
+    live.current.timers.add(t);
+  }
 
   function stopMedia() {
     const m = media.current;
@@ -102,6 +116,7 @@ export function InterviewRoom({
   }
 
   function fail(message: string, retry?: () => void) {
+    live.current.starting = false;
     if (!live.current.alive) return;
     setError({ message, retry });
     setState("error");
@@ -146,11 +161,12 @@ export function InterviewRoom({
     Object.assign(L, { lineRole: role, lineFinal: final, speaker: role });
     setLine({ role, words: w });
     setReveal((r) => (fresh ? 0 : Math.min(r, w.length)));
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (tok === live.current.lineTok) setReveal(w.length);
-      })
-    );
+    cancelAnimationFrame(L.capRaf);
+    L.capRaf = requestAnimationFrame(() => {
+      L.capRaf = requestAnimationFrame(() => {
+        if (tok === L.lineTok) setReveal(w.length);
+      });
+    });
     setSpeaker(role);
     if (final) setFinals((f) => [...f, { role, text: text.trim() }]);
   }
@@ -160,15 +176,50 @@ export function InterviewRoom({
     for (let attempt = 0; ; attempt++) {
       const res = await createFeedback({ interviewId: id });
       if (!live.current.alive) return;
-      if (res.success) return router.push(`/interview/${id}/feedback`);
-      if (!res.retry || attempt >= FEEDBACK_RETRIES) return fail(res.message, writeFeedback);
-      await new Promise((r) => setTimeout(r, RETRY_WAIT_MS));
+      // R9: not retryable (nothing answered, no call) is the report page's to show.
+      if (res.success || !res.retry) return router.push(`/interview/${id}/feedback`);
+      if (attempt >= FEEDBACK_RETRIES) return fail(res.message, writeFeedback);
+      await new Promise<void>((r) => later(r, RETRY_WAIT_MS));
       if (!live.current.alive) return;
     }
   }
 
+  // The call is over (call-end, or the End fallback). Runs once per call.
+  async function finishCall() {
+    const L = live.current;
+    if (L.ended) return;
+    L.ended = true;
+    dropCall();
+    stopMedia();
+    speak("interviewer", false);
+    setPanel(false);
+    const attach = L.attach;
+    const ok = attach ? await attach : false;
+    if (!L.alive) return;
+    if (ok) return writeFeedback();
+    if (attach) return; // attach refused: start() shows the message
+    // Nothing was attached, so nothing was used: back to ready.
+    L.gen++;
+    L.starting = false;
+    setState("ready");
+  }
+
+  async function endCall() {
+    if (preview) return;
+    const L = live.current;
+    await vapiRef.current?.stop().catch(() => {});
+    if (!L.attach) return finishCall(); // still connecting
+    later(() => L.alive && finishCall(), 3000); // in case call-end never arrives
+  }
+
   async function start() {
-    if (preview || vapiRef.current) return;
+    const L = live.current;
+    if (preview || L.starting) return;
+    L.starting = true;
+    const g = ++L.gen;
+    L.ended = false;
+    L.attach = null;
+    const gone = () => !L.alive || L.ended || L.gen !== g;
     setState("connecting");
     let stream: MediaStream;
     try {
@@ -176,10 +227,11 @@ export function InterviewRoom({
     } catch (e) {
       return fail(denied(e) ? MIC_HELP : "Couldn't open your microphone. Try again.", start);
     }
-    if (!live.current.alive) return stream.getTracks().forEach((t) => t.stop());
+    if (gone()) return stream.getTracks().forEach((t) => t.stop());
     wireMeter(stream);
 
     const vapi = await createVapi();
+    if (gone()) return stopMedia();
     vapiRef.current = vapi;
     vapi.on("call-start", () => {
       Object.assign(live.current, { startedAt: Date.now(), warned: false });
@@ -199,13 +251,7 @@ export function InterviewRoom({
     });
     // Unhandled "error" events throw on an EventEmitter.
     vapi.on("error", (e) => console.error("Vapi error:", e));
-    vapi.on("call-end", () => {
-      vapiRef.current = null;
-      vapi.removeAllListeners();
-      stopMedia();
-      speak("interviewer", false);
-      writeFeedback();
-    });
+    vapi.on("call-end", () => finishCall());
 
     let call = null;
     try {
@@ -218,14 +264,22 @@ export function InterviewRoom({
     } catch (e) {
       console.error("Vapi start failed:", e);
     }
-    if (!live.current.alive) return;
+    if (gone()) {
+      // Unmounted or ended while connecting: never leave a billed call running.
+      vapi.removeAllListeners();
+      vapi.stop().catch(() => {});
+      if (vapiRef.current === vapi) vapiRef.current = null;
+      return stopMedia();
+    }
     if (!call) {
       dropCall();
       stopMedia();
       return fail("Couldn't connect to the interviewer. Try again.", start);
     }
 
-    const res = await attachCall(id, call.id);
+    const attach = attachCall(id, call.id).catch(() => ({ success: false, message: undefined }));
+    L.attach = attach.then((r) => r.success);
+    const res = await attach;
     if (!res.success) {
       dropCall();
       stopMedia();
@@ -255,6 +309,9 @@ export function InterviewRoom({
     L.alive = true;
     return () => {
       L.alive = false;
+      L.timers.forEach(clearTimeout);
+      L.timers.clear();
+      cancelAnimationFrame(L.capRaf);
       dropCall();
       stopMedia();
     };
@@ -271,6 +328,7 @@ export function InterviewRoom({
   const left = Math.max(0, maxSec - elapsed);
   const isLive = state === "live";
   const inCall = isLive || state === "connecting";
+  const after = state === "ended" || state === "writing" || state === "error";
 
   const status: Record<Exclude<RoomState, "live">, string> = {
     ready: "Tap the blob to start",
@@ -287,13 +345,13 @@ export function InterviewRoom({
           <Logo size={20} tone="dark" />
         </div>
         <div className="ctx">
-          <b>{topics[cur]?.title}</b>
-          <div className="dots" aria-hidden>
+          <b>{after ? title : topics[cur]?.title}</b>
+          <div className={`dots${after ? " hide" : ""}`} aria-hidden>
             {topics.map((_, i) => (
               <i key={i} className={i < topic ? "d" : i === topic ? "c" : ""} />
             ))}
           </div>
-          <span className="mono">
+          <span className={`mono${after ? " hide" : ""}`}>
             Topic {cur + 1} of {n} · {title}
           </span>
         </div>
@@ -302,7 +360,7 @@ export function InterviewRoom({
             {clock(left)}
             <span>LEFT</span>
           </span>
-          <button className={`end${inCall ? "" : " hide"}`} onClick={() => (preview ? null : vapiRef.current?.stop())}>
+          <button className={`end${inCall ? "" : " hide"}`} onClick={endCall}>
             End interview
           </button>
         </div>

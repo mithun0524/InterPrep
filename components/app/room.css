@@ -64,8 +64,8 @@
 .room .end:focus-visible, .room .cb:focus-visible, .room .privacy a:focus-visible, .room .panel button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .room .orbbtn:focus-visible canvas { outline: 2px solid var(--color-accent); outline-offset: 6px; border-radius: 50%; }
 
-/* transcript panel */
-.room .panel { position: absolute; top: 0; right: 0; bottom: 0; width: 380px; z-index: 5; display: flex; flex-direction: column; background: var(--color-hero-2); border-left: 1px solid var(--line); animation: room-blurin .35s ease both; }
+/* transcript panel: grid-row makes rows 2-3 its containing block, so it starts below the header */
+.room .panel { position: absolute; grid-row: 2 / 4; grid-column: 1; top: 0; right: 0; bottom: 0; width: 380px; z-index: 5; display: flex; flex-direction: column; background: var(--color-hero-2); border-left: 1px solid var(--line); animation: room-blurin .35s ease both; }
 .room .panel .ph { display: flex; justify-content: space-between; align-items: center; padding: 24px 24px 16px; }
 .room .panel .ph button { all: unset; cursor: pointer; font: 500 13px var(--fi); color: var(--color-on-hero-2); padding: 6px 10px; border-radius: 10px; }
 .room .panel .ph button:hover { color: var(--color-on-hero); background: rgba(236, 233, 255, .06); }

@@ -12,11 +12,9 @@ export default async function InterviewPage({ params }: RouteParams) {
   const interview = await getInterviewById(id, user.id);
   if (!interview) notFound();
 
-  // A call was already attached: scored interviews go to the report, the rest can only be scored.
-  if (interview.vapiCallId) {
-    const feedback = await getFeedbackByInterviewId({ interviewId: id, userId: user.id });
-    if (feedback) redirect(`/interview/${id}/feedback`);
-  }
+  // Scored interviews (legacy ones too, which may have no vapiCallId) go to the report.
+  const feedback = await getFeedbackByInterviewId({ interviewId: id, userId: user.id });
+  if (feedback) redirect(`/interview/${id}/feedback`);
 
   return (
     <InterviewRoom
