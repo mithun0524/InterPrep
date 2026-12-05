@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/firebase/admin";
+import { adaptLegacyFeedback, adaptLegacyInterview } from "@/lib/interview-model";
 
 // Plain server functions, not server actions: callers pass a userId taken from the session.
 
@@ -10,10 +11,10 @@ export async function getInterviewById(
   userId: string
 ): Promise<Interview | null> {
   const doc = await db.collection("interviews").doc(id).get();
-  const data = doc.data() as Omit<Interview, "id"> | undefined;
+  const data = doc.data();
 
   if (!data || data.userId !== userId) return null;
-  return { ...data, id: doc.id };
+  return adaptLegacyInterview({ ...data, id: doc.id });
 }
 
 export async function getFeedbackByInterviewId(
@@ -31,7 +32,7 @@ export async function getFeedbackByInterviewId(
   if (querySnapshot.empty) return null;
 
   const feedbackDoc = querySnapshot.docs[0];
-  return { id: feedbackDoc.id, ...feedbackDoc.data() } as Feedback;
+  return adaptLegacyFeedback({ ...feedbackDoc.data(), id: feedbackDoc.id });
 }
 
 // All of a user's feedback in one query, keyed by interview id (avoids one query per card).
@@ -45,7 +46,7 @@ export async function getFeedbackMapByUserId(
 
   return Object.fromEntries(
     snapshot.docs.map((doc) => {
-      const fb = { id: doc.id, ...doc.data() } as Feedback;
+      const fb = adaptLegacyFeedback({ ...doc.data(), id: doc.id });
       return [fb.interviewId, fb];
     })
   );
@@ -61,8 +62,5 @@ export async function getInterviewsByUserId(
     .orderBy("createdAt", "desc")
     .get();
 
-  return ordered.docs.map((doc) => {
-    const data = doc.data() as Omit<Interview, "id">;
-    return { ...data, id: doc.id } as Interview;
-  });
+  return ordered.docs.map((doc) => adaptLegacyInterview({ ...doc.data(), id: doc.id }));
 }

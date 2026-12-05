@@ -1,29 +1,56 @@
-interface Feedback {
-  id: string;
-  interviewId: string;
-  totalScore: number;
-  categoryScores: Array<{
-    name: string;
-    score: number;
-    comment: string;
-  }>;
-  strengths: string[];
-  areasForImprovement: string[];
-  finalAssessment: string;
-  createdAt: string;
+type SourceKind = "job" | "role" | "resume" | "practice";
+
+interface Topic {
+  title: string;
+  area: import("@/constants").TopicArea;
+  question: string;
 }
 
 interface Interview {
   id: string;
-  coverImage?: string;
-  role: string;
-  level: string;
-  questions: string[];
-  techstack: string[];
-  createdAt: string;
   userId: string;
-  type: string;
-  finalized: boolean;
+  createdAt: string;
+  title: string;
+  level: string;
+  source: { kind: SourceKind };
+  techstack: string[];
+  topics: Topic[];
+  vapiCallId?: string;
+  callStartedAt?: string;
+  retakeOf?: string;
+  durationSec?: number;
+}
+
+interface FollowUp {
+  question: string;
+  handledWell: boolean;
+  note: string;
+}
+
+interface TopicFeedback {
+  index: number;
+  reached: boolean;
+  score: number | null;
+  summary: string;
+  answerQuote: string;
+  weakPhrase: string | null;
+  missing: string;
+  followUps: FollowUp[];
+  stronger: string;
+  startSec: number | null;
+  endSec: number | null;
+}
+
+interface Feedback {
+  id: string;
+  interviewId: string;
+  userId: string;
+  createdAt: string;
+  totalScore: number;
+  categoryScores: Array<{ name: string; score: number; comment: string }>;
+  verdict: string;
+  topics: TopicFeedback[];
+  recordingUrl: string | null;
 }
 
 interface CreateFeedbackParams {

@@ -98,6 +98,33 @@ export const mappings = {
 };
 
 // Gemini model for question generation and feedback. Stable ID, no "-001" suffix.
+export const TOPIC_AREAS = [
+  "Performance",
+  "System design",
+  "Design systems",
+  "Debugging",
+  "Behavioural",
+  "Mentoring",
+  "Data modelling",
+  "Security",
+  "Testing",
+  "Communication",
+] as const;
+export type TopicArea = (typeof TOPIC_AREAS)[number];
+
+export const FREE_MONTHLY_INTERVIEWS = 3;
+export const INTERVIEW_MAX_SECONDS = 900;
+export const PRACTICE_MAX_SECONDS = 480;
+export const TOPICS_PER_INTERVIEW = 6;
+export const TOPICS_PER_PRACTICE = 3;
+
+export const SOURCE_LABEL: Record<SourceKind, string> = {
+  job: "Job posting",
+  role: "Role and level",
+  resume: "Resume",
+  practice: "Practice",
+};
+
 export const GEMINI_MODEL = "gemini-2.5-flash";
 
 export const INTERVIEW_TYPES = ["Technical", "Behavioral", "Mixed"] as const;
