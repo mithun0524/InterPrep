@@ -15,13 +15,16 @@ async function signOutAction() {
 export async function AppShell({
   user,
   active,
+  usage: given,
   children,
 }: {
   user: User;
   active?: "home" | "progress";
+  usage?: { left: number; limit: number };
   children: ReactNode;
 }) {
-  const usage = await getUsage(user.id);
+  // Home already reads usage for its composer; take it rather than count twice.
+  const usage = given ?? (await getUsage(user.id));
   return (
     <div className="min-h-screen bg-paper text-ink">
       <TopBar

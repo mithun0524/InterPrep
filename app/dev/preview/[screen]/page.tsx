@@ -18,9 +18,23 @@ function Placeholder({ name, title }: { name: string; title: string }) {
   );
 }
 
-export default async function PreviewPage({ params }: { params: Promise<{ screen: string }> }) {
+// Home variants: ?state=empty (no interviews), ?state=limit (no interviews left).
+function homeData(state?: string) {
+  if (state === "empty") return { ...fixtures, interviews: [], feedbackMap: {} };
+  if (state === "limit") return { ...fixtures, usage: { ...fixtures.usage, used: 3, left: 0 } };
+  return fixtures;
+}
+
+export default async function PreviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ screen: string }>;
+  searchParams: Promise<{ state?: string }>;
+}) {
   if (process.env.NODE_ENV === "production") notFound();
   const { screen } = await params;
+  const data = homeData((await searchParams).state);
   if (!SCREENS.includes(screen)) notFound();
 
   if (screen === "landing") return <Landing />;
@@ -28,9 +42,14 @@ export default async function PreviewPage({ params }: { params: Promise<{ screen
   const active = screen === "progress" ? "progress" : "home";
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <TopBar active={active} usage={fixtures.usage} userInitial="M" />
+      <TopBar active={active} usage={data.usage} userInitial="M" />
       {screen === "home" ? (
-        <Home user={{ name: "Mithun" }} interviews={fixtures.interviews} />
+        <Home
+          interviews={data.interviews}
+          feedbackMap={data.feedbackMap}
+          usage={data.usage}
+          now={new Date("2026-12-05T12:00:00.000Z")}
+        />
       ) : (
         <Placeholder name={screen} title={fixtures.report.interview.title} />
       )}

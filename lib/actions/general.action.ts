@@ -27,20 +27,15 @@ import {
   type CreateInterviewInput,
 } from "@/lib/schemas";
 import { getUsage, nextResetUtc, startedThisMonthQuery } from "@/lib/usage";
+import { dayMonthUtc } from "@/lib/utils";
 
 type CreateResult = { success: true; id: string } | { success: false; message: string };
 
 const NOT_SIGNED_IN = { success: false, message: "Not signed in." } as const;
 const NOT_FOUND = { success: false, message: "Interview not found." } as const;
 
-// resetsOn is an ISO date; shown as "1 Jan" in UTC, the same clock the count uses.
 function limitMessage(resetsOn: string) {
-  const day = new Date(resetsOn).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-  return `You've used your ${FREE_MONTHLY_INTERVIEWS} interviews this month. More on ${day}.`;
+  return `You've used your ${FREE_MONTHLY_INTERVIEWS} interviews this month. More on ${dayMonthUtc(resetsOn)}.`;
 }
 
 async function limitReached(userId: string): Promise<string | null> {

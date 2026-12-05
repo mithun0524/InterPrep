@@ -41,10 +41,12 @@ const interview = (
 });
 
 const interviews: Interview[] = [
-  interview("iv1", "2026-11-24T10:00:00.000Z", 780),
-  interview("iv2", "2026-11-28T10:00:00.000Z", 840),
-  interview("iv3", "2026-12-02T10:00:00.000Z", 900),
-  interview("iv4", "2026-12-05T10:00:00.000Z", 840, { retakeOf: "iv3" }),
+  // Titles, sources and durations follow the Home mock's recent list.
+  interview("iv1", "2026-11-24T10:00:00.000Z", 900, { title: "Payments team", source: { kind: "resume" } }),
+  interview("iv2", "2026-11-28T10:00:00.000Z", 720, { title: "Frontend · Mid", level: "Mid", source: { kind: "role" } }),
+  // Retakes point at the root (retakeInterview stores orig.retakeOf ?? orig.id): +9 and +8.
+  interview("iv3", "2026-12-02T10:00:00.000Z", 900, { retakeOf: "iv2" }),
+  interview("iv4", "2026-12-05T10:00:00.000Z", 840, { retakeOf: "iv2" }),
 ];
 
 const topicFeedback = (index: number, score: number | null): TopicFeedback => {

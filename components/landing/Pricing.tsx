@@ -1,10 +1,8 @@
 import Link from "next/link";
 
-import { FREE_MONTHLY_INTERVIEWS, INTERVIEW_MAX_SECONDS } from "@/constants/limits";
+import { FREE_LIMIT_COPY } from "@/constants/limits";
 
 import { Reveal } from "./Reveal";
-
-export const FREE_LIMIT_COPY = `${FREE_MONTHLY_INTERVIEWS} interviews a month, up to ${INTERVIEW_MAX_SECONDS / 60} minutes each`;
 
 export function Pricing() {
   return (

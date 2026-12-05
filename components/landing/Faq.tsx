@@ -1,4 +1,5 @@
-import { FREE_LIMIT_COPY } from "./Pricing";
+import { FREE_LIMIT_COPY } from "@/constants/limits";
+
 import { Reveal } from "./Reveal";
 
 const FAQS = [
