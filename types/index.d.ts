@@ -53,11 +53,6 @@ interface Feedback {
   recordingUrl: string | null;
 }
 
-interface CreateFeedbackParams {
-  interviewId: string;
-  transcript: { role: string; content: string }[];
-}
-
 interface User {
   name: string;
   email: string;
