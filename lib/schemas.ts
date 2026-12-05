@@ -90,5 +90,7 @@ export const generatedFeedback = (n: number) =>
           endSec: z.number().nullable(),
         })
       )
-      .length(n),
+      // normalizeFeedback fills any topic the model skipped.
+      .min(1)
+      .max(n),
   });
