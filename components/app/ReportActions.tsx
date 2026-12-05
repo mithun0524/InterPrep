@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import type { TopicArea } from "@/constants";
 
@@ -10,16 +10,34 @@ import { useStartInterview } from "./Composer";
 // Hero buttons: one pending flag across both, one inline error.
 export function HeroActions({ interviewId, area }: { interviewId: string; area: TopicArea | null }) {
   const { run, retake, pending, error } = useStartInterview();
+  const [clicked, setClicked] = useState<"practise" | "retake" | null>(null);
+  const busy = (b: "practise" | "retake") => pending && clicked === b;
   return (
     <>
       <div className="acts">
         {area && (
-          <button type="button" className="btn" disabled={pending} onClick={() => run({ kind: "practice", area })}>
-            Practise {area.toLowerCase()} →
+          <button
+            type="button"
+            className="btn"
+            disabled={pending}
+            onClick={() => {
+              setClicked("practise");
+              run({ kind: "practice", area });
+            }}
+          >
+            {busy("practise") ? "Starting…" : `Practise ${area.toLowerCase()} →`}
           </button>
         )}
-        <button type="button" className="btn g" disabled={pending} onClick={() => retake(interviewId)}>
-          {pending ? "Starting…" : "Retake interview"}
+        <button
+          type="button"
+          className="btn g"
+          disabled={pending}
+          onClick={() => {
+            setClicked("retake");
+            retake(interviewId);
+          }}
+        >
+          {busy("retake") ? "Starting…" : "Retake interview"}
         </button>
       </div>
       {error && (

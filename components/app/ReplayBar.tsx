@@ -6,8 +6,16 @@ import { clock, peaksOf } from "@/lib/report";
 
 const BARS = 90;
 
-// One <audio> element and one peak pass per recording, shared by every topic row on the page.
-type Shared = { audio: HTMLAudioElement; owner: string | null; peaks: Promise<{ peaks: number[]; duration: number } | null> };
+// One <audio> element per recording, shared by every topic row on the page. The peak pass (a full
+// download) starts on the first Play only; mounted bars pick the peaks up through `listeners`.
+type Peaks = { peaks: number[]; duration: number } | null;
+type Shared = {
+  audio: HTMLAudioElement;
+  owner: string | null;
+  peaks: Promise<Peaks> | null;
+  done: Peaks | undefined;
+  listeners: Set<(p: Peaks) => void>;
+};
 // ponytail: never evicted, one entry per recording opened this session; add LRU if reports get browsed in bulk.
 const shared = new Map<string, Shared>();
 
@@ -17,10 +25,18 @@ function sharedFor(url: string): Shared {
     const audio = new Audio();
     audio.preload = "metadata";
     audio.src = url;
-    s = { audio, owner: null, peaks: decodePeaks(url) };
+    s = { audio, owner: null, peaks: null, done: undefined, listeners: new Set() };
     shared.set(url, s);
   }
   return s;
+}
+
+function loadPeaks(url: string, s: Shared) {
+  s.peaks ??= decodePeaks(url).then((p) => {
+    s.done = p;
+    s.listeners.forEach((f) => f(p));
+    return p;
+  });
 }
 
 // The recording lives on Vapi's storage: if CORS blocks the fetch or decode fails, the bars stay
@@ -56,12 +72,13 @@ export function ReplayBar({
   useEffect(() => {
     const s = sharedFor(url);
     const a = s.audio;
-    let live = true;
-    s.peaks.then((p) => {
-      if (!live || !p) return;
+    const onPeaks = (p: Peaks) => {
+      if (!p) return;
       setPeaks(p.peaks);
       setDuration((d) => d ?? p.duration);
-    });
+    };
+    if (s.done !== undefined) onPeaks(s.done);
+    s.listeners.add(onPeaks);
     const sync = () => {
       if (Number.isFinite(a.duration) && a.duration > 0) setDuration(a.duration);
       const mine = s.owner === me;
@@ -73,7 +90,7 @@ export function ReplayBar({
     events.forEach((e) => a.addEventListener(e, sync));
     sync();
     return () => {
-      live = false;
+      s.listeners.delete(onPeaks);
       events.forEach((e) => a.removeEventListener(e, sync));
       if (s.owner === me) a.pause();
     };
@@ -86,6 +103,7 @@ export function ReplayBar({
     // Resume inside the topic, otherwise start from its beginning.
     const inside = s.owner === me && a.currentTime >= startSec && (endSec === null || a.currentTime < endSec);
     s.owner = me;
+    loadPeaks(url, s);
     if (!inside) a.currentTime = startSec;
     a.play().catch(() => setPlaying(false));
   };

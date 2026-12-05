@@ -26,6 +26,7 @@ import {
   generatedPlan,
   type CreateInterviewInput,
 } from "@/lib/schemas";
+import { cacheGet, cachePut, type Cached } from "@/lib/result-cache";
 import { getUsage, nextResetUtc, startedThisMonthQuery } from "@/lib/usage";
 import { dayMonthUtc } from "@/lib/utils";
 
@@ -200,6 +201,14 @@ export async function attachCall(
 
 type FeedbackResult = { success: true } | { success: false; retry: boolean; message: string };
 
+// Expensive non-success results (a Gemini run that failed or found nothing answered), keyed by
+// interview id, so report visits and refreshes don't re-run Vapi + Gemini each time.
+// ponytail: per server instance, lost on restart and not shared across instances; the lasting fix
+// is a stored marker field on the interview, which is a schema change and needs Mithun's approval.
+const feedbackFailures = new Map<string, Cached<FeedbackResult>>();
+const RETRY_TTL_MS = 30_000;
+const NOTHING_TTL_MS = 60 * 60_000;
+
 export async function createFeedback(p: { interviewId: string }): Promise<FeedbackResult> {
   // Server actions are public endpoints: identity comes from the session only.
   const user = await getCurrentUser();
@@ -213,6 +222,16 @@ export async function createFeedback(p: { interviewId: string }): Promise<Feedba
   if (!interview.vapiCallId)
     return { success: false, retry: false, message: "This interview has no call to score." };
 
+  // Ownership is checked above (getInterviewById with the session user) before any cached result.
+  const cached = cacheGet(feedbackFailures, interview.id, Date.now());
+  if (cached) return cached;
+  const remember = (res: FeedbackResult, ttlMs: number) => {
+    cachePut(feedbackFailures, interview.id, res, ttlMs, Date.now());
+    return res;
+  };
+
+  // "Not ready" is not cached: it costs one Vapi read, and the room polls it every few seconds
+  // right after the call ends.
   const processing = {
     success: false,
     retry: true,
@@ -256,12 +275,18 @@ Rules:
     }));
   } catch (error) {
     console.error("Error generating feedback:", error);
-    return { success: false, retry: true, message: "Couldn't write your feedback. Try again in a moment." };
+    return remember(
+      { success: false, retry: true, message: "Couldn't write your feedback. Try again in a moment." },
+      RETRY_TTL_MS
+    );
   }
 
   const result = normalizeFeedback(object, interview.topics.length);
   if (result.kind === "nothing-answered")
-    return { success: false, retry: false, message: "Nothing was answered, so there is nothing to score." };
+    return remember(
+      { success: false, retry: false, message: "Nothing was answered, so there is nothing to score." },
+      NOTHING_TTL_MS
+    );
 
   // One feedback doc per (user, interview), overwritten on regenerate. Deterministic id so
   // concurrent calls can't create duplicates; older docs keep theirs.
