@@ -1,4 +1,5 @@
 import type { TopicArea } from "@/constants";
+import type { CATEGORY_NAMES } from "@/lib/schemas";
 
 type Raw = Record<string, unknown> & { id: string };
 
@@ -26,6 +27,15 @@ export function adaptLegacyInterview(raw: Raw): Interview {
   return base;
 }
 
+// Pre-Candor reports used these category names; map them so Progress shows one row per category.
+const LEGACY_CATEGORY: Record<string, (typeof CATEGORY_NAMES)[number]> = {
+  "Communication Skills": "Communication",
+  "Technical Knowledge": "Technical knowledge",
+  "Problem Solving": "Problem solving",
+  "Cultural Fit": "Cultural fit",
+  "Confidence and Clarity": "Confidence & clarity",
+};
+
 export function adaptLegacyFeedback(raw: Raw): Feedback {
   return {
     id: raw.id,
@@ -33,7 +43,10 @@ export function adaptLegacyFeedback(raw: Raw): Feedback {
     userId: str(raw.userId),
     createdAt: str(raw.createdAt),
     totalScore: typeof raw.totalScore === "number" ? raw.totalScore : 0,
-    categoryScores: arr(raw.categoryScores),
+    categoryScores: arr<Feedback["categoryScores"][number]>(raw.categoryScores).map((c) => ({
+      ...c,
+      name: LEGACY_CATEGORY[c.name] ?? c.name,
+    })),
     verdict: str(raw.verdict) || str(raw.finalAssessment),
     topics: arr(raw.topics),
     recordingUrl: typeof raw.recordingUrl === "string" ? raw.recordingUrl : null,
