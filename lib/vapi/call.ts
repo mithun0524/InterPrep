@@ -16,38 +16,50 @@ export type ParsedCall =
     }
   | { ready: false };
 
+type VapiMessage = { role?: string; message?: string; secondsFromStart?: number };
+type VapiCall = {
+  status?: string;
+  startedAt?: string;
+  endedAt?: string;
+  recordingUrl?: string;
+  messages?: VapiMessage[];
+  artifact?: {
+    messages?: VapiMessage[];
+    recordingUrl?: string;
+    recording?: { mono?: { combinedUrl?: string } };
+  };
+};
+
 const NOT_READY = { ready: false } as const;
 
 // Shape per https://api.vapi.ai/api-json (GET /call/{id}): messages live in
 // `messages` or `artifact.messages`; recordingUrl in `artifact.recordingUrl` (deprecated) or top level.
 export function parseCall(json: unknown): ParsedCall {
   if (!json || typeof json !== "object") return NOT_READY;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const c = json as Record<string, any>;
+  const c = json as VapiCall;
   if (c.status !== "ended") return NOT_READY;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const raw: any[] = Array.isArray(c.artifact?.messages)
+  const raw: VapiMessage[] = Array.isArray(c.artifact?.messages)
     ? c.artifact.messages
     : Array.isArray(c.messages)
       ? c.messages
       : [];
   const lines: CallLine[] = raw
     .filter(
-      (m) =>
-        ["bot", "assistant", "user"].includes(m?.role) &&
+      (m): m is VapiMessage & { message: string } =>
+        ["bot", "assistant", "user"].includes(m?.role ?? "") &&
         typeof m.message === "string" &&
-        m.message.trim(),
+        !!m.message.trim(),
     )
     .map((m) => ({
-      role: m.role === "user" ? "user" : "assistant",
+      role: m.role === "user" ? ("user" as const) : ("assistant" as const),
       text: m.message,
       startSec: Number(m.secondsFromStart) || 0,
     }));
   if (!lines.length) return NOT_READY;
 
-  const start = Date.parse(c.startedAt);
-  const end = Date.parse(c.endedAt);
+  const start = Date.parse(c.startedAt ?? "");
+  const end = Date.parse(c.endedAt ?? "");
   const durationSec =
     Number.isFinite(start) && Number.isFinite(end)
       ? Math.round((end - start) / 1000)

@@ -1,4 +1,3 @@
-// Gemini model for question generation and feedback. Stable ID, no "-001" suffix.
 export const TOPIC_AREAS = [
   "Performance",
   "System design",
@@ -28,5 +27,6 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
   practice: "Practice",
 };
 
+// Gemini model for question generation and feedback. Stable ID, no "-001" suffix.
 export const GEMINI_MODEL = "gemini-2.5-flash";
 

@@ -6,8 +6,7 @@ type Cfg = {
   artifactPlan: { recordingEnabled: boolean };
   model: {
     messages: { content: string }[];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    tools: { type: string; async?: boolean; function: { name: string; parameters: any } }[];
+    tools: { type: string; async?: boolean; function: { name: string; parameters: { properties: Record<string, { type: string }> } } }[];
   };
 };
 const cfg = (k: "interview" | "practice") => assistantConfig(k) as unknown as Cfg;

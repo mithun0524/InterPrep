@@ -1,81 +1,65 @@
-# 🎯 InterPrep - AI-Powered Interview Preparation Platform
+# Candor
 
-InterPrep is an intelligent, real-time voice interview preparation application that helps you ace your job interviews with AI-powered practice sessions and instant feedback.
+Candor is an AI mock-interview app. Paste a job posting (or a role and level, or a resume), talk through the interview out loud with a voice interviewer, then get a scored report with the exact moments to fix. A progress page tracks scores by topic over time.
 
-## ✨ Features
+Live at https://candor.mithunchavan.me
 
-- 🤖 **AI-Powered Interviews**: Practice with intelligent AI that simulates real interview scenarios
-- 🎙️ **Voice-Based Interaction**: Real-time voice conversations for authentic interview practice
-- 📊 **Instant Feedback**: Get detailed feedback and scores on your performance
-- 🎯 **Multiple Interview Types**: Technical, Behavioral, and Mixed interviews, set up by role, level and tech stack
-- 📚 **Interview History**: Track your progress and review past interviews
-- 🔐 **Secure Authentication**: Firebase-based authentication system
+## What it does
 
-## 🚀 Getting Started
+- Interview from a job posting, a role and level, or a resume PDF. Up to 15 minutes, 6 topics.
+- Short practice sessions on one weak area. Up to 8 minutes, 3 topics.
+- Report with an overall score, category scores, per-topic quotes, follow-ups and a stronger answer, with the recording linked to each moment.
+- Progress by topic across interviews.
+- Free tier: 3 interviews a month (UTC month).
 
-### Prerequisites
+## Stack
 
-- Node.js (v18 or higher)
-- npm or yarn
-- Firebase account
+- Next.js 15, React 19, TypeScript, Tailwind CSS v4
+- Firebase Auth and Firestore (Admin SDK, server only)
+- Vapi for voice, Google Gemini for question generation and feedback
+- Zod, React Hook Form, Vitest
 
-### Installation
+## Setup
 
-1. Clone the repository
+Requires Node 22 or newer.
+
+1. Install and configure.
 ```bash
 git clone https://github.com/mithun0524/InterPrep.git
 cd InterPrep
-```
-
-2. Install dependencies
-```bash
 npm install
-```
-
-3. Set up environment variables
-```bash
 cp .env.example .env.local
 ```
-Fill in the Firebase web config, a Firebase Admin service account, a Google AI Studio key and the Vapi public key. Each variable is described in `.env.example`.
+Fill in `.env.local`. Each variable is described in `.env.example`.
 
-4. Deploy the Firestore index and rules (once per Firebase project)
+2. Deploy the Firestore indexes and rules (once per Firebase project).
 ```bash
 npx firebase-tools deploy --only firestore
 ```
-The dashboard query needs the `interviews (userId, createdAt desc)` index. The rules deny direct client access; all data goes through the server.
+The rules deny direct client access; all data goes through the server.
 
-5. Run the development server
+3. Create the Vapi assistants (see Vapi setup below) and set their ids in `.env.local`.
+
+4. Run it.
 ```bash
 npm run dev
+npm test
 ```
-
-6. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 ## Vapi setup
 
-1. Create a Vapi private key and run the sync script once. On Node 26 it runs as is. On Node 22 add `--experimental-strip-types`.
+1. Create a Vapi private key and run the sync script once. On Node 22 add `--experimental-strip-types`.
 ```bash
 VAPI_PRIVATE_KEY=... node scripts/sync-assistant.mjs
 ```
    It creates the interview (15 min) and practice (8 min) assistants and prints their ids. To update existing ones, pass `--interview-id` and `--practice-id`. `--dry-run` prints the configs without calling the API.
 2. Put the ids in `.env.local`: `NEXT_PUBLIC_VAPI_ASSISTANT_ID` and `NEXT_PUBLIC_VAPI_PRACTICE_ASSISTANT_ID`.
-3. In the Vapi dashboard, lock the public key to your site's origin so it cannot be used elsewhere.
+3. In the Vapi dashboard, lock the public key to your site's origin (`https://candor.mithunchavan.me`) so it cannot be used elsewhere.
 
-## 🛠️ Tech Stack
+## Brand
 
-- **Frontend**: Next.js 15, React 19, TypeScript
-- **Styling**: Tailwind CSS v4
-- **Backend**: Firebase Admin SDK, Firestore
-- **Authentication**: Firebase Auth
-- **AI/Voice**: Vapi AI SDK, Google AI SDK
-- **Form Handling**: React Hook Form, Zod
-- **UI Components**: Radix UI, Lucide Icons
+Design mocks and brand assets live in `docs/design/candor/`. Display type is Oswald, text is Inter, mono is IBM Plex Mono.
 
-## 📝 License
+## License
 
-This project is open source and available under the MIT License.
-
-## 👨‍💻 Author
-
-**Mithun**
-- GitHub: [@mithun0524](https://github.com/mithun0524)
+MIT. Author: [@mithun0524](https://github.com/mithun0524)
