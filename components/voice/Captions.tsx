@@ -13,6 +13,7 @@ export function Captions({
   flag,
   note,
   noteOn = false,
+  showWho = true,
 }: {
   words: string[];
   revealUpTo: number;
@@ -20,6 +21,7 @@ export function Captions({
   flag?: [number, number];
   note?: string;
   noteOn?: boolean;
+  showWho?: boolean;
 }) {
   const [whoOn, setWhoOn] = useState(false);
   useEffect(() => {
@@ -34,7 +36,7 @@ export function Captions({
 
   return (
     <div className={`caps${tone === "you" ? " you" : ""}`}>
-      <div className={`cap-who${whoOn ? " on" : ""}`}>{tone === "you" ? "You" : "Interviewer"}</div>
+      {showWho && <div className={`cap-who${whoOn ? " on" : ""}`}>{tone === "you" ? "You" : "Interviewer"}</div>}
       <p className="cap">
         {words.map((w, k) => (
           <Fragment key={k}>

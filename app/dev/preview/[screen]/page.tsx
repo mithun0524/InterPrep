@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 
 import { Home } from "@/components/app/Home";
+import { InterviewRoom, type RoomState } from "@/components/app/InterviewRoom";
 import { TopBar } from "@/components/app/TopBar";
 import { Landing } from "@/components/landing/Landing";
 import { fixtures } from "@/lib/fixtures";
 
 // Dev only, fixtures only: must never touch Firebase (no getCurrentUser, no readers).
 const SCREENS = ["landing", "home", "room", "report", "progress"];
+const ROOM_STATES: RoomState[] = ["ready", "connecting", "live", "ended", "writing", "error"];
 
 function Placeholder({ name, title }: { name: string; title: string }) {
   return (
@@ -34,10 +36,22 @@ export default async function PreviewPage({
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { screen } = await params;
-  const data = homeData((await searchParams).state);
+  const { state } = await searchParams;
+  const data = homeData(state);
   if (!SCREENS.includes(screen)) notFound();
 
   if (screen === "landing") return <Landing />;
+  if (screen === "room") {
+    const iv = fixtures.report.interview;
+    // ?state=ready|connecting|live|ended|writing|error
+    const s = (ROOM_STATES as string[]).includes(state ?? "") ? (state as RoomState) : "ready";
+    return (
+      <InterviewRoom
+        interview={{ id: iv.id, title: iv.title, topics: iv.topics, practice: false }}
+        previewState={s}
+      />
+    );
+  }
 
   const active = screen === "progress" ? "progress" : "home";
   return (
