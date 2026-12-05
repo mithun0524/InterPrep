@@ -54,7 +54,10 @@ export function parseCall(json: unknown): ParsedCall {
   return {
     ready: true,
     lines,
-    recordingUrl: c.artifact?.recordingUrl ?? c.recordingUrl ?? null,
+    recordingUrl: c.artifact?.recording?.mono?.combinedUrl ??
+      c.artifact?.recordingUrl ??
+      c.recordingUrl ??
+      null,
     durationSec,
     startedAt: typeof c.startedAt === "string" ? c.startedAt : null,
   };

@@ -27,6 +27,29 @@ describe("parseCall", () => {
     expect(r).toMatchObject({ ready: true, recordingUrl: "u", durationSec: 2 });
   });
 
+  it("prefers artifact.recording.mono.combinedUrl", () => {
+    const r = parseCall({
+      status: "ended",
+      artifact: {
+        recording: { mono: { combinedUrl: "new" } },
+        recordingUrl: "old",
+        messages: [{ role: "user", message: "a", secondsFromStart: 1 }],
+      },
+    });
+    expect(r).toMatchObject({ ready: true, recordingUrl: "new" });
+  });
+
+  it("falls back to the last line for duration without timestamps", () => {
+    const r = parseCall({
+      status: "ended",
+      messages: [
+        { role: "bot", message: "a", secondsFromStart: 1 },
+        { role: "user", message: "b", secondsFromStart: 41.6 },
+      ],
+    });
+    expect(r).toMatchObject({ ready: true, durationSec: 42, startedAt: null });
+  });
+
   it("marks not-ready calls", () => {
     expect(parseCall({ status: "in-progress" })).toEqual({ ready: false });
     expect(parseCall({ status: "ended", messages: [] })).toEqual({ ready: false });
