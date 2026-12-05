@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import fixture from "./fixtures/vapi-call-ended.json";
+
+vi.mock("server-only", () => ({}));
+import { fetchCall, parseCall } from "@/lib/vapi/call";
+
+describe("parseCall", () => {
+  it("parses an ended call", () => {
+    expect(parseCall(fixture)).toEqual({
+      ready: true,
+      lines: [
+        { role: "assistant", text: "Hi, ready to start?", startSec: 1.2 },
+        { role: "user", text: "Yes.", startSec: 6.5 },
+      ],
+      recordingUrl: "https://example.com/rec.wav",
+      durationSec: 331,
+      startedAt: "2026-12-05T10:00:00.000Z",
+    });
+  });
+
+  it("reads top-level messages and recordingUrl", () => {
+    const r = parseCall({
+      status: "ended",
+      recordingUrl: "u",
+      messages: [{ role: "assistant", message: "a", secondsFromStart: 2.4 }],
+    });
+    expect(r).toMatchObject({ ready: true, recordingUrl: "u", durationSec: 2 });
+  });
+
+  it("marks not-ready calls", () => {
+    expect(parseCall({ status: "in-progress" })).toEqual({ ready: false });
+    expect(parseCall({ status: "ended", messages: [] })).toEqual({ ready: false });
+  });
+
+  it("rejects garbage", () => {
+    expect(parseCall(null)).toEqual({ ready: false });
+    expect(parseCall("x")).toEqual({ ready: false });
+  });
+});
+
+describe("fetchCall", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  const res = (status: number, body: unknown = {}) =>
+    ({ ok: status >= 200 && status < 300, status, json: async () => body }) as Response;
+
+  it("throws without a key", async () => {
+    vi.stubEnv("VAPI_PRIVATE_KEY", "");
+    await expect(fetchCall("c")).rejects.toThrow(/VAPI_PRIVATE_KEY/);
+  });
+
+  it("retries 404 and not-ready until ready", async () => {
+    vi.stubEnv("VAPI_PRIVATE_KEY", "k");
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(res(404))
+      .mockResolvedValueOnce(res(200, { status: "in-progress" }))
+      .mockResolvedValueOnce(res(200, fixture));
+    vi.stubGlobal("fetch", f);
+    const r = await fetchCall("c", { delayMs: 0 });
+    expect(r.ready).toBe(true);
+    expect(f).toHaveBeenCalledTimes(3);
+    expect(f.mock.calls[0][0]).toBe("https://api.vapi.ai/call/c");
+    expect(f.mock.calls[0][1].headers.Authorization).toBe("Bearer k");
+  });
+
+  it("returns ready:false when tries run out", async () => {
+    vi.stubEnv("VAPI_PRIVATE_KEY", "k");
+    const f = vi.fn().mockResolvedValue(res(404));
+    vi.stubGlobal("fetch", f);
+    expect(await fetchCall("c", { tries: 2, delayMs: 0 })).toEqual({ ready: false });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws on other non-2xx", async () => {
+    vi.stubEnv("VAPI_PRIVATE_KEY", "k");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res(500)));
+    await expect(fetchCall("c", { delayMs: 0 })).rejects.toThrow(/500/);
+  });
+});

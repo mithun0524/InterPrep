@@ -1,0 +1,14 @@
+{
+  "id": "call_1",
+  "status": "ended",
+  "startedAt": "2026-12-05T10:00:00.000Z",
+  "endedAt": "2026-12-05T10:05:30.600Z",
+  "artifact": {
+    "recordingUrl": "https://example.com/rec.wav",
+    "messages": [
+      { "role": "system", "message": "You are an interviewer.", "time": 1, "secondsFromStart": 0 },
+      { "role": "bot", "message": "Hi, ready to start?", "time": 2, "endTime": 3, "secondsFromStart": 1.2 },
+      { "role": "user", "message": "Yes.", "time": 4, "endTime": 5, "secondsFromStart": 6.5 }
+    ]
+  }
+}
