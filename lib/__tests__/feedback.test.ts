@@ -31,6 +31,11 @@ describe("normalizeFeedback", () => {
     const r = scored(normalizeFeedback(raw([topic(), topic({ index: 1, reached: false })])));
     expect(r.topics[1]).toMatchObject({ reached: false, score: null, followUps: [], startSec: null, endSec: null });
   });
+  it("treats a reached topic without a score as not reached", () => {
+    const r = scored(normalizeFeedback(raw([topic(), topic({ index: 1, score: null })])));
+    expect(r.topics[1].reached).toBe(false);
+    expect(normalizeFeedback(raw([topic({ score: null })]))).toEqual({ kind: "nothing-answered" });
+  });
   it("detects nothing answered", () => {
     expect(normalizeFeedback(raw([topic({ reached: false }), topic({ index: 1, reached: false })]))).toEqual({ kind: "nothing-answered" });
   });

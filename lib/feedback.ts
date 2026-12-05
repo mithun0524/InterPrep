@@ -24,7 +24,7 @@ export function normalizeFeedback(raw: Raw, n = raw.topics.length): Normalized {
     byIndex.set(
       t.index,
       t.reached
-        ? { ...t, score: t.score === null ? null : clamp(t.score), weakPhrase: t.weakPhrase && t.answerQuote.includes(t.weakPhrase) ? t.weakPhrase : null }
+        ? { ...t, reached: t.score !== null, score: t.score === null ? null : clamp(t.score), weakPhrase: t.weakPhrase && t.answerQuote.includes(t.weakPhrase) ? t.weakPhrase : null }
         : unreached(t.index)
     );
   }
