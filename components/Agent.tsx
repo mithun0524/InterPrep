@@ -25,7 +25,6 @@ const Agent = ({
   userName,
   userId,
   interviewId,
-  feedbackId,
   type,
   questions,
 }: AgentProps) => {
@@ -55,13 +54,17 @@ const Agent = ({
     };
 
     const onMessage = (message: unknown) => {
-      const msg = message as Record<string, unknown> | undefined;
-      if (msg?.type === "transcript" && (msg as any).transcriptType === "final") {
-        const roleVal = typeof (msg as any).role === "string" ? ((msg as any).role as string) : "assistant";
-        const role = (roleVal === "user" || roleVal === "system") ? (roleVal as SavedMessage['role']) : ("assistant" as SavedMessage['role']);
-        const content = typeof (msg as any).transcript === "string" ? ((msg as any).transcript as string) : "";
-        const newMessage: SavedMessage = { role, content };
-        setMessages((prev) => [...prev, newMessage]);
+      const msg = message as {
+        type?: string;
+        transcriptType?: string;
+        role?: string;
+        transcript?: string;
+      };
+      if (msg?.type === "transcript" && msg.transcriptType === "final") {
+        const role: SavedMessage["role"] =
+          msg.role === "user" || msg.role === "system" ? msg.role : "assistant";
+        const content = typeof msg.transcript === "string" ? msg.transcript : "";
+        setMessages((prev) => [...prev, { role, content }]);
       }
     };
 
@@ -117,9 +120,7 @@ const Agent = ({
 
       const { success, feedbackId: id } = await createFeedback({
         interviewId: interviewId!,
-        userId: userId!,
         transcript: messages,
-        feedbackId,
       });
 
       if (success && id) {
@@ -174,7 +175,7 @@ const Agent = ({
         handleGenerateFeedback(messages);
       }
     }
-  }, [messages, callStatus, feedbackId, interviewId, router, type, userId]);
+  }, [messages, callStatus, interviewId, router, type, userId]);
 
   const handleCall = async () => {
     setCallStatus(CallStatus.CONNECTING);

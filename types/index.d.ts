@@ -27,9 +27,7 @@ interface Interview {
 
 interface CreateFeedbackParams {
   interviewId: string;
-  userId: string;
   transcript: { role: string; content: string }[];
-  feedbackId?: string;
 }
 
 interface User {
@@ -51,7 +49,6 @@ interface AgentProps {
   userName: string;
   userId?: string;
   interviewId?: string;
-  feedbackId?: string;
   type: "generate" | "interview";
   questions?: string[];
 }
@@ -66,21 +63,13 @@ interface GetFeedbackByInterviewIdParams {
   userId: string;
 }
 
-interface GetLatestInterviewsParams {
-  userId: string;
-  limit?: number;
-}
-
 interface SignInParams {
-  email: string;
   idToken: string;
 }
 
 interface SignUpParams {
-  uid: string;
   name: string;
-  email: string;
-  password: string;
+  idToken: string;
 }
 
 type FormType = "sign-in" | "sign-up";

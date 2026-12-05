@@ -5,18 +5,34 @@ import { google } from "@ai-sdk/google";
 
 import { db } from "@/firebase/admin";
 import { feedbackSchema } from "@/constants";
+import { getCurrentUser } from "@/lib/actions/auth.action";
+
+// Bounds on what a client may send us, so one call can't run up the model bill.
+const MAX_TRANSCRIPT_MESSAGES = 400;
+const MAX_TRANSCRIPT_CHARS = 60_000;
 
 export async function createFeedback(params: CreateFeedbackParams) {
-  const { interviewId, userId, transcript, feedbackId } = params;
+  const { interviewId, transcript } = params;
+
+  // Server actions are public endpoints: identity comes from the session only.
+  const user = await getCurrentUser();
+  if (!user) return { success: false, message: "Not signed in." };
+
+  const interview = await getInterviewById(interviewId, user.id);
+  if (!interview) return { success: false, message: "Interview not found." };
+
+  if (!Array.isArray(transcript) || transcript.length > MAX_TRANSCRIPT_MESSAGES)
+    return { success: false, message: "Invalid transcript." };
+
+  const formattedTranscript = transcript
+    .filter((m) => typeof m?.content === "string" && typeof m?.role === "string")
+    .map((m) => `- ${m.role}: ${m.content}\n`)
+    .join("");
+
+  if (formattedTranscript.length > MAX_TRANSCRIPT_CHARS)
+    return { success: false, message: "Transcript too long." };
 
   try {
-    const formattedTranscript = transcript
-      .map(
-        (sentence: { role: string; content: string }) =>
-          `- ${sentence.role}: ${sentence.content}\n`
-      )
-      .join("");
-
     const { object } = await generateObject({
       model: google("gemini-2.5-flash-001", {
         structuredOutputs: false,
@@ -39,8 +55,8 @@ export async function createFeedback(params: CreateFeedbackParams) {
     });
 
     const feedback = {
-      interviewId: interviewId,
-      userId: userId,
+      interviewId,
+      userId: user.id,
       totalScore: object.totalScore,
       categoryScores: object.categoryScores,
       strengths: object.strengths,
@@ -49,27 +65,34 @@ export async function createFeedback(params: CreateFeedbackParams) {
       createdAt: new Date().toISOString(),
     };
 
-    let feedbackRef;
-
-    if (feedbackId) {
-      feedbackRef = db.collection("feedback").doc(feedbackId);
-    } else {
-      feedbackRef = db.collection("feedback").doc();
-    }
+    // One feedback doc per (user, interview): a retake replaces the previous result.
+    const existing = await getFeedbackByInterviewId({
+      interviewId,
+      userId: user.id,
+    });
+    const feedbackRef = existing
+      ? db.collection("feedback").doc(existing.id)
+      : db.collection("feedback").doc();
 
     await feedbackRef.set(feedback);
 
     return { success: true, feedbackId: feedbackRef.id };
   } catch (error) {
     console.error("Error saving feedback:", error);
-    return { success: false };
+    return { success: false, message: "Failed to generate feedback." };
   }
 }
 
-export async function getInterviewById(id: string): Promise<Interview | null> {
-  const interview = await db.collection("interviews").doc(id).get();
+// Returns the interview only if it belongs to userId.
+export async function getInterviewById(
+  id: string,
+  userId: string
+): Promise<Interview | null> {
+  const doc = await db.collection("interviews").doc(id).get();
+  const data = doc.data() as Omit<Interview, "id"> | undefined;
 
-  return interview.data() as Interview | null;
+  if (!data || data.userId !== userId) return null;
+  return { ...data, id: doc.id };
 }
 
 export async function getFeedbackByInterviewId(
@@ -90,47 +113,10 @@ export async function getFeedbackByInterviewId(
   return { id: feedbackDoc.id, ...feedbackDoc.data() } as Feedback;
 }
 
-export async function getLatestInterviews(
-  params: GetLatestInterviewsParams
-): Promise<Interview[] | null> {
-  const { userId, limit = 20 } = params;
-
-  // To avoid requiring a composite index for (userId != X) + orderBy(createdAt),
-  // fetch recent finalized interviews ordered by createdAt and filter out the
-  // current user's interviews in-memory. We fetch a slightly larger batch
-  // (limit * 2) to compensate for filtering.
-  const fetchLimit = Math.max(limit * 2, limit + 10);
-
-  // Fetch a batch of finalized interviews (no server-side ordering) and
-  // sort by createdAt in-memory to avoid requiring composite indexes.
-  const snapshot = await db
-    .collection("interviews")
-    .where("finalized", "==", true)
-    .limit(fetchLimit)
-    .get();
-
-  const results = snapshot.docs
-    .map((doc) => {
-      const data = doc.data() as Omit<Interview, "id">;
-      return { ...data, id: doc.id } as Interview;
-    })
-    .sort((a, b) => {
-      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return bTime - aTime;
-    })
-    .filter((iv) => iv.userId !== userId)
-    .slice(0, limit);
-
-  return results as Interview[];
-}
-
-
 export async function getInterviewsByUserId(
   userId: string
-): Promise<Interview[] | null> {
-  // Fetch interviews without orderBy to avoid requiring composite index
-  // Server-side ordered query (requires composite index: userId + createdAt)
+): Promise<Interview[]> {
+  // Requires composite index: interviews(userId ASC, createdAt DESC) — see firestore.indexes.json
   const ordered = await db
     .collection("interviews")
     .where("userId", "==", userId)

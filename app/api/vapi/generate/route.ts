@@ -3,9 +3,16 @@ import { google } from "@ai-sdk/google";
 
 import { db } from "@/firebase/admin";
 import { getRandomInterviewCover } from "@/lib/utils";
+import { getCurrentUser } from "@/lib/actions/auth.action";
 
 export async function POST(request: Request) {
-  const { type, role, level, techstack, amount, userid } = await request.json();
+  // The owner is the signed-in user; a userid in the body is ignored.
+  const user = await getCurrentUser();
+  if (!user)
+    return Response.json({ success: false, error: "Unauthorized" }, { status: 401 });
+
+  const { type, role, level, techstack, amount } = await request.json();
+  const userid = user.id;
 
   try {
     let questions: string;
@@ -73,8 +80,4 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : String(error);
     return Response.json({ success: false, error: message }, { status: 500 });
   }
-}
-
-export async function GET() {
-  return Response.json({ success: true, data: "Thank you!" }, { status: 200 });
 }

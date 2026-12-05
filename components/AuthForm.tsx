@@ -12,6 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
 } from "firebase/auth";
 
 import { Form } from "@/components/ui/form";
@@ -24,8 +25,28 @@ const authFormSchema = (type: FormType) => {
   return z.object({
     name: type === "sign-up" ? z.string().min(3) : z.string().optional(),
     email: z.string().email(),
-    password: z.string().min(3),
+    // Only new passwords get the length rule; existing accounts may have shorter ones.
+    password:
+      type === "sign-up"
+        ? z.string().min(8, "Password must be at least 8 characters")
+        : z.string().min(1, "Password is required"),
   });
+};
+
+// Map Firebase client errors to plain messages instead of dumping the raw error.
+const authErrorMessage = (error: unknown) => {
+  const code = (error as { code?: string })?.code ?? "";
+  if (code === "auth/email-already-in-use") return "This email is already in use.";
+  if (
+    code === "auth/invalid-credential" ||
+    code === "auth/wrong-password" ||
+    code === "auth/user-not-found"
+  )
+    return "Incorrect email or password.";
+  if (code === "auth/too-many-requests")
+    return "Too many attempts. Please try again later.";
+  if (code === "auth/weak-password") return "Please choose a stronger password.";
+  return "Something went wrong. Please try again.";
 };
 
 const AuthForm = ({ type }: { type: FormType }) => {
@@ -53,16 +74,19 @@ const AuthForm = ({ type }: { type: FormType }) => {
         );
 
         const result = await signUp({
-          uid: userCredential.user.uid,
           name: name!,
-          email,
-          password,
+          idToken: await userCredential.user.getIdToken(),
         });
 
         if (!result.success) {
+          // Don't leave an auth account behind with no profile.
+          await userCredential.user.delete().catch(() => {});
           toast.error(result.message);
           return;
         }
+
+        // Client-side auth state isn't needed; the session cookie is created on sign-in.
+        await firebaseSignOut(auth);
 
         toast.success("Account created successfully. Please sign in.");
         router.push("/sign-in");
@@ -81,17 +105,18 @@ const AuthForm = ({ type }: { type: FormType }) => {
           return;
         }
 
-        await signIn({
-          email,
-          idToken,
-        });
+        const result = await signIn({ idToken });
+        if (!result.success) {
+          toast.error(result.message);
+          return;
+        }
 
-        toast.success("Signed in successfully.");
+        toast.success(result.message);
         router.push("/");
       }
     } catch (error) {
-      console.log(error);
-      toast.error(`There was an error: ${error}`);
+      console.error(error);
+      toast.error(authErrorMessage(error));
     }
   };
 
@@ -138,7 +163,11 @@ const AuthForm = ({ type }: { type: FormType }) => {
               type="password"
             />
 
-            <Button className="btn" type="submit">
+            <Button
+              className="btn"
+              type="submit"
+              disabled={form.formState.isSubmitting}
+            >
               {isSignIn ? "Sign In" : "Create an Account"}
             </Button>
           </form>
