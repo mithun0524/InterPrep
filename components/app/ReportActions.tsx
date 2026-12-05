@@ -75,3 +75,20 @@ export function RefreshButton() {
     </button>
   );
 }
+
+// Progress page: "Practise →" beside the weakest topic. Off when no interviews are left.
+export function PractiseLink({ area, limited }: { area: TopicArea; limited: boolean }) {
+  const { run, pending, error } = useStartInterview();
+  return (
+    <>
+      <button type="button" disabled={pending || limited} onClick={() => run({ kind: "practice", area })}>
+        {pending ? "Starting…" : "Practise →"}
+      </button>
+      {error && (
+        <span className="err" role="alert">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}

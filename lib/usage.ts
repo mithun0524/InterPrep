@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { FREE_MONTHLY_INTERVIEWS } from "@/constants";
 
 export function monthStartUtc(now: Date): Date {
@@ -24,7 +26,8 @@ export async function countStartedThisMonth(userId: string, now: Date = new Date
   return snap.data().count;
 }
 
-export async function getUsage(userId: string) {
+// Request-cached: the (app) layout and a page can both ask without a second count read.
+export const getUsage = cache(async (userId: string) => {
   const now = new Date();
   const used = await countStartedThisMonth(userId, now);
   const limit = FREE_MONTHLY_INTERVIEWS;
@@ -34,4 +37,4 @@ export async function getUsage(userId: string) {
     left: Math.max(0, limit - used),
     resetsOn: nextResetUtc(now).toISOString(),
   };
-}
+});

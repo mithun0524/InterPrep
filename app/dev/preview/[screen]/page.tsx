@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { Home } from "@/components/app/Home";
 import { InterviewRoom, type RoomState } from "@/components/app/InterviewRoom";
+import { ProgressView } from "@/components/app/ProgressView";
 import { ReportMessage, ReportView } from "@/components/app/ReportView";
 import { TopBar } from "@/components/app/TopBar";
 import { Landing } from "@/components/landing/Landing";
@@ -11,16 +12,6 @@ import { adaptLegacyFeedback } from "@/lib/interview-model";
 // Dev only, fixtures only: must never touch Firebase (no getCurrentUser, no readers).
 const SCREENS = ["landing", "home", "room", "report", "progress"];
 const ROOM_STATES: RoomState[] = ["ready", "connecting", "live", "ended", "writing", "error"];
-
-function Placeholder({ name, title }: { name: string; title: string }) {
-  return (
-    <main className="mx-auto max-w-[1120px] px-10 py-10">
-      <p className="font-mono text-[11px] uppercase tracking-[.14em] text-ink-2">{name}</p>
-      <h1 className="font-display text-4xl font-light">{title}</h1>
-      <p className="mt-3 text-ink-2">Coming soon</p>
-    </main>
-  );
-}
 
 // Home variants: ?state=empty (no interviews), ?state=limit (no interviews left).
 function homeData(state?: string) {
@@ -68,11 +59,11 @@ export default async function PreviewPage({
   searchParams,
 }: {
   params: Promise<{ screen: string }>;
-  searchParams: Promise<{ state?: string }>;
+  searchParams: Promise<{ state?: string; range?: string }>;
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { screen } = await params;
-  const { state } = await searchParams;
+  const { state, range } = await searchParams;
   const data = homeData(state);
   if (!SCREENS.includes(screen)) notFound();
 
@@ -103,7 +94,14 @@ export default async function PreviewPage({
           now={new Date("2026-12-05T12:00:00.000Z")}
         />
       ) : (
-        <Placeholder name={screen} title={fixtures.report.interview.title} />
+        // progress: ?state=empty (no interviews), ?range=30d
+        <ProgressView
+          interviews={data.interviews}
+          feedbackMap={data.feedbackMap}
+          range={range === "30d" ? "30d" : "all"}
+          now={new Date("2026-12-05T12:00:00.000Z")}
+          limited={data.usage.left === 0}
+        />
       )}
     </div>
   );
