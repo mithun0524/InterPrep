@@ -12,7 +12,15 @@ import "./report.css";
 const LOW = 65;
 
 // Data comes in as props so the dev preview can render fixtures without Firebase.
-export function ReportView({ interview, feedback }: { interview: Interview; feedback: Feedback }) {
+export function ReportView({
+  interview,
+  feedback,
+  limited,
+}: {
+  interview: Interview;
+  feedback: Feedback;
+  limited: boolean;
+}) {
   const weakest = weakestReached(feedback.topics);
   const area = weakest ? (interview.topics[weakest.index]?.area ?? null) : null;
   const kind = interview.source.kind;
@@ -42,7 +50,7 @@ export function ReportView({ interview, feedback }: { interview: Interview; feed
             </span>
           </div>
           <p className="verdict">{feedback.verdict}</p>
-          <HeroActions interviewId={interview.id} area={area} />
+          <HeroActions interviewId={interview.id} area={area} limited={limited} />
         </div>
         <div className="scores">
           {feedback.categoryScores.map((c) => (
@@ -85,7 +93,7 @@ export function ReportView({ interview, feedback }: { interview: Interview; feed
               One short interview on it takes about {PRACTICE_MAX_SECONDS / 60} minutes.
             </b>
           </div>
-          <StartPractice area={area} />
+          <StartPractice area={area} limited={limited} />
         </div>
       )}
     </main>

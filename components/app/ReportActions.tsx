@@ -7,8 +7,16 @@ import type { TopicArea } from "@/constants";
 
 import { useStartInterview } from "./Composer";
 
-// Hero buttons: one pending flag across both, one inline error.
-export function HeroActions({ interviewId, area }: { interviewId: string; area: TopicArea | null }) {
+// Hero buttons: one pending flag across both, one inline error. Off when no interviews are left.
+export function HeroActions({
+  interviewId,
+  area,
+  limited,
+}: {
+  interviewId: string;
+  area: TopicArea | null;
+  limited: boolean;
+}) {
   const { run, retake, pending, error } = useStartInterview();
   const [clicked, setClicked] = useState<"practise" | "retake" | null>(null);
   const busy = (b: "practise" | "retake") => pending && clicked === b;
@@ -19,7 +27,7 @@ export function HeroActions({ interviewId, area }: { interviewId: string; area: 
           <button
             type="button"
             className="btn"
-            disabled={pending}
+            disabled={pending || limited}
             onClick={() => {
               setClicked("practise");
               run({ kind: "practice", area });
@@ -31,7 +39,7 @@ export function HeroActions({ interviewId, area }: { interviewId: string; area: 
         <button
           type="button"
           className="btn g"
-          disabled={pending}
+          disabled={pending || limited}
           onClick={() => {
             setClicked("retake");
             retake(interviewId);
@@ -49,11 +57,16 @@ export function HeroActions({ interviewId, area }: { interviewId: string; area: 
   );
 }
 
-export function StartPractice({ area }: { area: TopicArea }) {
+export function StartPractice({ area, limited }: { area: TopicArea; limited: boolean }) {
   const { run, pending, error } = useStartInterview();
   return (
     <div className="go">
-      <button type="button" className="btn" disabled={pending} onClick={() => run({ kind: "practice", area })}>
+      <button
+        type="button"
+        className="btn"
+        disabled={pending || limited}
+        onClick={() => run({ kind: "practice", area })}
+      >
         {pending ? "Starting…" : "Start it →"}
       </button>
       {error && (

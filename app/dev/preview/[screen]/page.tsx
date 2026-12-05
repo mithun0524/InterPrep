@@ -20,7 +20,7 @@ function homeData(state?: string) {
   return fixtures;
 }
 
-// Report variants: ?state=processing | nothing | legacy | norecording | unreached.
+// Report variants: ?state=processing | nothing | legacy | norecording | unreached | limit.
 function reportScreen(state?: string) {
   const { interview, feedback } = fixtures.report;
   if (state === "processing")
@@ -39,7 +39,7 @@ function reportScreen(state?: string) {
       categoryScores: feedback.categoryScores,
       finalAssessment: feedback.verdict,
     });
-    return <ReportView interview={interview} feedback={legacy} />;
+    return <ReportView interview={interview} feedback={legacy} limited={false} />;
   }
   const recordingUrl = state === "norecording" ? null : "/dev/preview/recording";
   // Last topic never reached: text emptied, no score, no times (as normalizeFeedback leaves it).
@@ -51,7 +51,9 @@ function reportScreen(state?: string) {
             : t
         )
       : feedback.topics;
-  return <ReportView interview={interview} feedback={{ ...feedback, topics, recordingUrl }} />;
+  return (
+    <ReportView interview={interview} feedback={{ ...feedback, topics, recordingUrl }} limited={state === "limit"} />
+  );
 }
 
 export default async function PreviewPage({
