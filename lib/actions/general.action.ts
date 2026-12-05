@@ -180,6 +180,8 @@ export async function attachCall(
     return await db.runTransaction(async (tx) => {
       const data = (await tx.get(ref)).data();
       if (!data || data.userId !== user.id) return NOT_FOUND;
+      // Idempotent retry: nothing to count or write.
+      if (data.vapiCallId === callId) return { success: true };
 
       // Counted inside the transaction so two simultaneous attaches can't both pass the limit.
       const used = (await tx.get(countQuery)).data().count;
@@ -193,8 +195,7 @@ export async function attachCall(
               : "This interview has already been started.",
         };
 
-      if (data.vapiCallId !== callId)
-        tx.update(ref, { vapiCallId: callId, callStartedAt: now.toISOString() });
+      tx.update(ref, { vapiCallId: callId, callStartedAt: now.toISOString() });
       return { success: true };
     });
   } catch (error) {

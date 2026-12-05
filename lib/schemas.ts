@@ -26,9 +26,9 @@ export const createInterviewInput = z
         .min(40, `${TOO_SHORT} of your resume.`)
         .max(12000, "Keep the resume under 12,000 characters.")
         .optional(),
-      // base64 of "%PDF" is "JVBERi"; 2.8M base64 chars is about 2 MB.
+      // base64 of "%PDF" is "JVBERi"; 2_796_204 is the base64 length of exactly 2 MiB.
       pdfBase64: z.string()
-        .max(2_800_000, "The PDF must be 2 MB or less.")
+        .max(2_796_204, "The PDF must be 2 MB or less.")
         .startsWith("JVBERi", "Upload a PDF file.")
         .optional(),
     }),
