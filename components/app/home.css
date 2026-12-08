@@ -1,0 +1,81 @@
+/* Candor Home. Port of docs/design/candor/home.html (composer, recent list, progress).
+   Scoped under .home; the top bar is TopBar.tsx. */
+
+.home {
+  --line: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --fd: var(--font-oswald), sans-serif;
+  --fm: var(--font-plex-mono), ui-monospace, monospace;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 40px 80px;
+  color: var(--color-ink);
+  line-height: normal;
+}
+/* the mock relies on browser defaults that Tailwind preflight changes */
+.home svg { display: inline; vertical-align: baseline; }
+.home .mono { font: 500 11px var(--fm); letter-spacing: .14em; text-transform: uppercase; color: var(--color-ink-2); }
+
+/* composer */
+.home .start { margin-top: 18px; background: linear-gradient(135deg, #1a1442, var(--color-hero)); color: var(--color-on-hero); border-radius: 32px; padding: 44px 48px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 50px; }
+.home .start .mono { color: var(--color-on-hero-2); }
+.home .start h1 { font: 300 64px/.95 var(--fd); margin: 14px 0 16px; }
+.home .start h1 em { font-style: normal; color: var(--color-coral); }
+.home .start p { color: var(--color-on-hero-2); margin: 0; font-size: 16px; line-height: 1.55; max-width: 340px; }
+.home .cmp { display: flex; flex-direction: column; gap: 14px; }
+.home .tabs { display: flex; gap: 4px; }
+.home .tabs button { all: unset; cursor: pointer; font: 500 13.5px var(--font-inter); color: var(--color-on-hero-2); padding: 8px 14px; border-radius: 11px; }
+.home .tabs button.on { background: rgba(255, 255, 255, .08); color: var(--color-on-hero); }
+.home .tabs button:focus-visible, .home .btn:focus-visible, .home .wk button:focus-visible, .home .hr:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.home .tabs .pick { margin-left: auto; }
+.home textarea, .home .pdf { all: unset; display: block; height: 120px; padding: 16px 18px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(236, 233, 255, .1); font: 15px/1.55 var(--font-inter); color: var(--color-on-hero); white-space: pre-wrap; }
+.home textarea::placeholder { color: #6f69a0; }
+.home textarea:focus { border-color: var(--color-accent); }
+.home .pdf { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.home .pdf span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home .pdf button { all: unset; cursor: pointer; font: 500 13.5px var(--font-inter); color: var(--color-on-hero-2); }
+.home .go { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home .btn { all: unset; cursor: pointer; font: 600 15px var(--font-inter); padding: 13px 20px; border-radius: 14px; background: var(--color-accent); color: var(--color-ink); white-space: nowrap; }
+.home .btn:disabled, .home .wk button:disabled { cursor: not-allowed; opacity: .45; }
+.home .err { margin: 0; font-size: 13.5px; color: var(--color-coral); }
+
+/* recent + progress */
+.home .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 60px; margin-top: 56px; }
+.home h2 { font: 300 36px/1 var(--fd); margin: 0 0 18px; }
+.home .none { margin: 0; padding: 40px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; font-size: 14.5px; color: var(--color-ink-2); }
+.home .hr { display: grid; grid-template-columns: 70px 1fr 50px 46px 18px; gap: 20px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; cursor: pointer; }
+.home .hr:last-child { border-bottom: 1px solid var(--line); }
+.home .hr div { display: flex; flex-direction: column; gap: 3px; }
+.home .hr b { font: 400 20px var(--fd); }
+.home .hr div span { font-size: 13.5px; color: var(--color-ink-2); }
+.home .hr em { font-style: normal; text-align: right; }
+.home .hr em i { font: 500 14px var(--fd); color: var(--color-good); font-style: normal; }
+.home .hr em i.dn { color: var(--color-bad); }
+.home .hr strong { font: 500 28px/1 var(--fd); text-align: right; }
+.home .hr .nr { grid-column: span 2; text-align: right; white-space: nowrap; font-size: 13.5px; color: var(--color-ink-2); }
+.home .arr { font-style: normal; color: var(--color-ink-2); transition: transform .2s; }
+.home .hr:hover .arr { transform: translateX(4px); color: var(--color-ink); }
+.home .hr:hover b { color: #5b4bd6; }
+.home .prog .big { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+.home .prog .big b { font: 400 72px/1 var(--fd); }
+.home .prog .big span { font: 500 18px var(--fd); color: var(--color-good); }
+.home .prog .big span.dn { color: var(--color-bad); }
+.home .prog svg { width: 100%; height: 120px; margin: 4px 0 14px; }
+.home .wk { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.home .wk .row { display: grid; grid-template-columns: 1fr 100px 34px; gap: 14px; align-items: center; font: 500 14.5px var(--font-inter); }
+.home .wk .row i { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-ink) 12%, transparent); position: relative; overflow: hidden; }
+.home .wk .row i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--color-ink); }
+.home .wk .row.low i::after { background: var(--color-bad); }
+.home .wk .row b { font: 500 20px var(--fd); text-align: right; }
+.home .wk .row.low b { color: var(--color-bad); }
+.home .wk button { all: unset; align-self: flex-start; margin-top: 8px; font: 600 14px var(--font-inter); color: #5b4bd6; cursor: pointer; }
+.home .wk .err { color: var(--color-bad); }
+
+/* motion: blur-in once on load */
+@keyframes home-blurin { from { opacity: 0; filter: blur(10px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+.home .start, .home .grid > * { animation: home-blurin .9s cubic-bezier(.2, .7, .2, 1) both; }
+.home .grid > :nth-child(1) { animation-delay: .12s; }
+.home .grid > :nth-child(2) { animation-delay: .24s; }
+@media (prefers-reduced-motion: reduce) {
+  .home .start, .home .grid > * { animation: none; }
+  .home .arr { transition: none; }
+}

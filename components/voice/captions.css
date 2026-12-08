@@ -1,0 +1,16 @@
+/* Live captions. Words blur in as they are spoken; fixed height so nothing below moves. */
+.caps { margin: 6px 0 0; width: 620px; height: 128px; text-align: center; }
+.cap-who { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; font: 600 11px var(--font-inter), system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--color-accent); opacity: 0; filter: blur(6px); transition: opacity .5s, filter .5s, color .5s; }
+.cap-who.on { opacity: 1; filter: blur(0); }
+.caps.you .cap-who { color: var(--color-mint); }
+.cap { margin: 0; font-size: 24px; line-height: 1.45; font-weight: 400; letter-spacing: -.005em; color: var(--color-on-hero); }
+.cap .w { opacity: 0; filter: blur(4px); transition: opacity .18s ease, filter .22s ease; }
+.cap .w.on { opacity: 1; filter: blur(0); }
+.cap .flag { color: var(--color-coral); text-decoration: underline wavy var(--color-coral); text-underline-offset: 5px; }
+.cap-note { display: block; margin-top: 10px; font: 500 12px var(--font-plex-mono), monospace; color: var(--color-coral); opacity: 0; filter: blur(6px); transition: opacity .6s, filter .6s; }
+.cap-note.on { opacity: 1; filter: blur(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cap .w, .cap-who, .cap-note { filter: none !important; transition: none !important; }
+  .cap .w { opacity: 1 !important; }
+}

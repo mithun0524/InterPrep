@@ -4,27 +4,28 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --color-success-100: #49de50;
-  --color-success-200: #42c748;
-  --color-destructive-100: #f75353;
-  --color-destructive-200: #c44141;
+/* Candor brand. static: always emitted, plain CSS (landing.css) reads them as var(--color-*). */
+@theme static {
+  --color-hero: #0d0b1e;
+  --color-hero-2: #18153a;
+  --color-on-hero: #eeeaff;
+  --color-on-hero-2: #a8a2d6;
+  --color-paper: #efedf8;
+  --color-ink: #1b1640;
+  --color-ink-2: #5a5486;
+  --color-accent: #b9b0ff;
+  --color-soft: #dedaf2;
+  --color-coral: #ff7a59;
+  --color-mint: #7ef0c1;
+  --color-mark: #ffd6d2;
+  --color-bad: #e0361b;
+  --color-good: #1f7a4d;
+}
 
-  --color-primary-100: #dddfff;
-  --color-primary-200: #cac5fe;
-
-  --color-light-100: #d6e0ff;
-  --color-light-400: #6870a6;
-  --color-light-600: #4f557d;
-  --color-light-800: #24273a;
-
-  --color-dark-100: #020408;
-  --color-dark-200: #27282f;
-  --color-dark-300: #242633;
-
-  --font-mona-sans: "Mona Sans", sans-serif;
-
-  --bg-pattern: url("/pattern.png");
+@theme inline {
+  --font-display: var(--font-oswald), sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 :root {
@@ -74,7 +75,6 @@
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
-  --muted-foreground: var(--light-100);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
@@ -113,7 +113,6 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
@@ -141,267 +140,31 @@
   body {
     @apply bg-background text-foreground;
   }
-  p {
-    @apply text-light-100;
-  }
-  h2 {
-    @apply text-3xl font-semibold;
-  }
-  h3 {
-    @apply text-2xl font-semibold;
-  }
-  ul {
-    @apply list-disc list-inside;
-  }
-  li {
-    @apply text-light-100;
-  }
 }
 
-@layer components {
-  .btn-call {
-    @apply inline-block px-7 py-3 font-bold text-sm leading-5 text-white transition-colors duration-150 bg-success-100 border border-transparent rounded-full shadow-sm focus:outline-none focus:shadow-2xl active:bg-success-200 hover:bg-success-200 min-w-28 cursor-pointer items-center justify-center overflow-visible;
+/* Candor loader */
+#candor-loader{position:fixed;inset:0;z-index:50;background:var(--color-hero);display:flex;align-items:center;justify-content:center;transition:opacity .6s ease,filter .6s ease}
+#candor-loader.out{opacity:0;filter:blur(8px);pointer-events:none}
+#candor-loader.out .ldw{transform:scale(1.08);transition:transform .6s ease}
+.ldw{display:flex;align-items:center;font:500 64px/1 var(--font-oswald),sans-serif;letter-spacing:.06em;color:var(--color-on-hero)}
+.ldw span{opacity:0;filter:blur(10px);animation:ldin .5s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes ldin{to{opacity:1;filter:none}}
+.ldo{width:62px;height:62px;margin:0 .03em}
+.ldo path{stroke-dasharray:1.05 1;stroke-dashoffset:1.05;animation:lddraw .8s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes lddraw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.ldw span{animation:none;opacity:1;filter:none}.ldo path{animation:none;stroke-dashoffset:0}#candor-loader{transition-duration:.2s}#candor-loader.out .ldw{transform:none}}
 
-    .span {
-      @apply bg-success-100 h-[85%] w-[65%];
-    }
-  }
-
-  .btn-disconnect {
-    @apply inline-block px-7 py-3 text-sm font-bold leading-5 text-white transition-colors duration-150 bg-destructive-100 border border-transparent rounded-full shadow-sm focus:outline-none focus:shadow-2xl active:bg-destructive-200 hover:bg-destructive-200 min-w-28;
-  }
-
-  .btn-upload {
-    @apply flex min-h-14 w-full items-center justify-center gap-1.5 rounded-md;
-  }
-  .btn-primary {
-    @apply w-fit !bg-primary-200 !text-dark-100 hover:!bg-primary-200/80 !rounded-full !font-bold px-5 cursor-pointer min-h-10;
-  }
-  .btn-secondary {
-    @apply w-fit !bg-dark-200 !text-primary-200 hover:!bg-dark-200/80 !rounded-full !font-bold px-5 cursor-pointer min-h-10;
-  }
-
-  .btn-upload {
-    @apply bg-dark-200 rounded-full min-h-12 px-5 cursor-pointer border border-input  overflow-hidden;
-  }
-
-  .card-border {
-    @apply border-gradient p-0.5 rounded-2xl w-fit;
-  }
-
-  .card {
-    @apply dark-gradient rounded-2xl min-h-full;
-  }
-
-  .form {
-    @apply w-full;
-
-    .label {
-      @apply !text-light-100 !font-normal;
-    }
-
-    .input {
-      @apply !bg-dark-200 !rounded-full !min-h-12 !px-5 placeholder:!text-light-100;
-    }
-
-    .btn {
-      @apply !w-full !bg-primary-200 !text-dark-100 hover:!bg-primary-200/80 !rounded-full !min-h-10 !font-bold !px-5 cursor-pointer;
-    }
-  }
-
-  .call-view {
-    @apply flex sm:flex-row flex-col gap-10 items-center justify-between w-full;
-
-    h3 {
-      @apply text-center text-primary-100 mt-5;
-    }
-
-    .card-interviewer {
-      @apply flex-center flex-col gap-2 p-7 h-[400px] blue-gradient-dark rounded-lg border-2 border-primary-200/50 flex-1 sm:basis-1/2 w-full;
-    }
-
-    .avatar {
-      @apply z-10 flex items-center justify-center blue-gradient rounded-full size-[120px] relative;
-
-      .animate-speak {
-        @apply absolute inline-flex size-5/6 animate-ping rounded-full bg-primary-200 opacity-75;
-      }
-    }
-
-    .card-border {
-      @apply border-gradient p-0.5 rounded-2xl flex-1 sm:basis-1/2 w-full h-[400px] max-md:hidden;
-    }
-
-    .card-content {
-      @apply flex flex-col gap-2 justify-center items-center p-7 dark-gradient rounded-2xl min-h-full;
-    }
-  }
-
-  .transcript-border {
-    @apply border-gradient p-0.5 rounded-2xl w-full;
-
-    .transcript {
-      @apply dark-gradient rounded-2xl  min-h-12 px-5 py-3 flex items-center justify-center;
-
-      p {
-        @apply text-lg text-center text-white;
-      }
-    }
-  }
-
-  .section-feedback {
-    @apply flex flex-col gap-8 max-w-5xl mx-auto max-sm:px-4 text-lg leading-7;
-
-    .buttons {
-      @apply flex w-full justify-evenly gap-4 max-sm:flex-col max-sm:items-center;
-    }
-  }
-
-  .auth-layout {
-    @apply flex items-center justify-center mx-auto max-w-7xl min-h-screen max-sm:px-4 max-sm:py-8;
-  }
-
-  .root-layout {
-    @apply flex mx-auto max-w-7xl flex-col gap-12 my-12 px-16 max-sm:px-4 max-sm:my-8;
-  }
-
-  .card-cta {
-    @apply flex flex-row blue-gradient-dark rounded-3xl px-16 py-6 items-center justify-between max-sm:px-4;
-  }
-
-  .interviews-section {
-    @apply flex flex-wrap gap-4 max-lg:flex-col w-full items-stretch;
-  }
-
-  .interview-text {
-    @apply text-lg text-center text-white;
-  }
-
-  .progress {
-    @apply h-1.5 text-[5px] font-bold bg-primary-200 rounded-full flex-center;
-  }
-
-  .tech-tooltip {
-    @apply absolute bottom-full mb-1 hidden group-hover:flex px-2 py-1 text-xs text-white bg-gray-700 rounded-md shadow-md;
-  }
-
-  .card-interview {
-    @apply dark-gradient rounded-2xl min-h-full flex flex-col p-6 relative overflow-hidden gap-10 justify-between;
-
-    .badge-text {
-      @apply text-sm font-semibold capitalize;
-    }
-  }
+/* Auth and 404 backdrop: soft lavender glow at the top, faint dot grid fading up from the bottom. */
+.auth-bg {
+  background: radial-gradient(60% 50% at 50% 0%, rgba(185, 176, 255, 0.45), transparent 70%), var(--color-paper);
 }
-
-@utility dark-gradient {
-  @apply bg-gradient-to-b from-[#1A1C20] to-[#08090D];
-}
-
-@utility border-gradient {
-  @apply bg-gradient-to-b from-[#4B4D4F] to-[#4B4D4F33];
-}
-
-@utility pattern {
-  @apply bg-[url('/pattern.png')] bg-top bg-no-repeat;
-}
-
-@utility blue-gradient-dark {
-  @apply bg-gradient-to-b from-[#171532] to-[#08090D];
-}
-
-@utility blue-gradient {
-  @apply bg-gradient-to-l from-[#FFFFFF] to-[#CAC5FE];
-}
-
-@utility flex-center {
-  @apply flex items-center justify-center;
-}
-
-@utility animate-fadeIn {
-  animation: fadeIn 0.3s ease-in-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Enhanced UI Styles for InterPrep */
-@layer components {
-  .gradient-text {
-    @apply bg-gradient-to-r from-primary-100 via-primary-200 to-light-100 bg-clip-text text-transparent font-bold;
-  }
-
-  .hero-section {
-    @apply relative overflow-hidden;
-  }
-
-  .hero-title {
-    @apply text-4xl md:text-5xl font-bold leading-tight;
-  }
-
-  .hero-image {
-    @apply animate-float;
-  }
-
-  .nav-enhanced {
-    @apply backdrop-blur-sm bg-dark-200/50 rounded-2xl p-4 border border-primary-200/20;
-  }
-
-  .nav-brand {
-    @apply transition-all hover:scale-105 duration-300;
-  }
-
-  .btn-enhanced {
-    @apply transition-all hover:scale-105 hover:shadow-lg hover:shadow-primary-200/50 duration-300;
-  }
-
-  .section-enhanced {
-    @apply animate-fadeIn;
-  }
-
-  .section-icon {
-    @apply text-4xl animate-bounce-slow;
-  }
-
-  .empty-state {
-    @apply flex flex-col items-center justify-center p-12 bg-dark-200/30 rounded-2xl border border-primary-200/10;
-  }
-
-  .card-interview {
-    @apply transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary-200/20 duration-300;
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-@keyframes bounce-slow {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-@utility animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-@utility animate-bounce-slow {
-  animation: bounce-slow 2s ease-in-out infinite;
+.auth-bg::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40vh;
+  opacity: 0.5;
+  background: radial-gradient(circle, rgba(27, 22, 64, 0.13) 1.1px, transparent 1.4px) 0 0 / 14px 14px;
+  mask: linear-gradient(to top, #000, transparent);
+  pointer-events: none;
 }

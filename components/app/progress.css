@@ -1,0 +1,73 @@
+/* Candor Progress. Port of docs/design/candor/progress.html.
+   Scoped under .progress; the top bar is TopBar.tsx. */
+
+.progress {
+  --line: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --fd: var(--font-oswald), sans-serif;
+  --fm: var(--font-plex-mono), ui-monospace, monospace;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 40px 80px;
+  color: var(--color-ink);
+  line-height: normal;
+}
+/* the mock relies on browser defaults that Tailwind preflight changes */
+.progress svg { display: inline; vertical-align: baseline; }
+.progress .mono { font: 500 11px var(--fm); letter-spacing: .14em; text-transform: uppercase; color: var(--color-ink-2); }
+
+/* header + range */
+.progress .ph { display: flex; align-items: flex-end; justify-content: space-between; margin: 36px 0 26px; }
+.progress .ph h1 { font: 300 64px/.95 var(--fd); margin: 10px 0 0; }
+.progress .ph h1 em { font-style: normal; color: var(--color-coral); }
+.progress .seg { display: flex; gap: 4px; background: var(--color-soft); padding: 4px; border-radius: 12px; }
+.progress .seg a { font: 500 13.5px var(--font-inter); color: var(--color-ink-2); padding: 8px 14px; border-radius: 9px; text-decoration: none; }
+.progress .seg a.on { background: var(--color-paper); color: var(--color-ink); }
+
+/* trend */
+.progress .trend { background: var(--color-soft); border-radius: 28px; padding: 30px 34px 22px; display: grid; grid-template-columns: 220px 1fr; gap: 30px; align-items: center; }
+.progress .trend .k b { font: 400 96px/.85 var(--fd); display: block; }
+.progress .trend .k span:not(.mono) { font: 500 18px var(--fd); color: var(--color-good); }
+.progress .trend .k span.dn { color: var(--color-bad); }
+.progress .trend .k p { margin: 14px 0 0; color: var(--color-ink-2); font-size: 14.5px; line-height: 1.5; }
+.progress .trend svg { width: 100%; height: 240px; }
+.progress .trend svg text { font: 500 15px var(--fd); fill: var(--color-ink); }
+.progress .trend svg .ax text { font: 500 10.5px var(--fm); letter-spacing: .12em; fill: var(--color-ink-2); }
+
+/* by category + by topic */
+.progress .two { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 56px; }
+.progress h2 { font: 300 36px/1 var(--fd); margin: 0 0 18px; }
+.progress h2 small { display: block; font: 400 14px var(--font-inter); color: var(--color-ink-2); margin-top: 8px; }
+.progress .cr { display: grid; grid-template-columns: 1fr 110px 70px 40px; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); font: 500 14.5px var(--font-inter); }
+.progress .cr:last-child, .progress .tr:last-child { border-bottom: 1px solid var(--line); }
+.progress .cr svg { width: 110px; height: 34px; }
+.progress .cr em { font-style: normal; font-size: 13px; color: var(--color-ink-2); text-align: right; }
+.progress .cr b { font: 500 18px var(--fd); color: var(--color-good); text-align: right; }
+.progress .cr b.dn { color: var(--color-bad); }
+.progress .tr { display: grid; grid-template-columns: 1fr 90px 110px 34px; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); font: 500 14.5px var(--font-inter); }
+.progress .tr em { font-style: normal; font-size: 13px; color: var(--color-ink-2); }
+.progress .tr i { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-ink) 12%, transparent); position: relative; overflow: hidden; }
+.progress .tr i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--color-ink); }
+.progress .tr.low i::after { background: var(--color-bad); }
+.progress .tr b { font: 500 20px var(--fd); text-align: right; }
+.progress .tr.low b { color: var(--color-bad); }
+.progress .tr button { all: unset; margin-left: 10px; font: 600 12.5px var(--font-inter); color: #5b4bd6; cursor: pointer; }
+.progress .tr button:disabled { cursor: not-allowed; opacity: .45; }
+.progress .tr button:focus-visible, .progress .seg a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.progress .err { display: block; margin: 6px 0 0; font: 400 13px var(--font-inter); color: var(--color-bad); }
+
+.progress .none { margin: 0; padding: 40px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; font-size: 14.5px; color: var(--color-ink-2); }
+
+/* motion: blur-in once on load, then the trend line draws in */
+@keyframes progress-blurin { from { opacity: 0; filter: blur(10px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes progress-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes progress-fade { from { opacity: 0; } to { opacity: 1; } }
+.progress .ph, .progress .trend, .progress .none, .progress .two > * { animation: progress-blurin .9s cubic-bezier(.2, .7, .2, 1) both; }
+.progress .trend { animation-delay: .12s; }
+.progress .two > :nth-child(1) { animation-delay: .24s; }
+.progress .two > :nth-child(2) { animation-delay: .36s; }
+.progress .trend .line { stroke-dasharray: 1; animation: progress-draw 1.2s .4s cubic-bezier(.4, 0, .2, 1) both; }
+.progress .trend .pts { animation: progress-fade .5s 1.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .progress .ph, .progress .trend, .progress .none, .progress .two > *, .progress .trend .line, .progress .trend .pts { animation: none; }
+  .progress .trend .line { stroke-dasharray: none; }
+}
