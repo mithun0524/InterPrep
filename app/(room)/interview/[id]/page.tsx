@@ -9,11 +9,14 @@ export default async function InterviewPage({ params }: RouteParams) {
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
-  const interview = await getInterviewById(id, user.id);
+  // Both reads are scoped to user.id, so they can run together.
+  const [interview, feedback] = await Promise.all([
+    getInterviewById(id, user.id),
+    getFeedbackByInterviewId({ interviewId: id, userId: user.id }),
+  ]);
   if (!interview) notFound();
 
   // Scored interviews (legacy ones too, which may have no vapiCallId) go to the report.
-  const feedback = await getFeedbackByInterviewId({ interviewId: id, userId: user.id });
   if (feedback) redirect(`/interview/${id}/feedback`);
 
   return (

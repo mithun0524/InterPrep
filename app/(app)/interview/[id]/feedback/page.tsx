@@ -10,12 +10,10 @@ export default async function FeedbackPage({ params }: RouteParams) {
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
-  const interview = await getInterviewById(id, user.id);
-  if (!interview) notFound();
-
   const read = () => getFeedbackByInterviewId({ interviewId: id, userId: user.id });
-  // getUsage is request-cached, so this shares AppShell's count.
-  const [first, usage] = await Promise.all([read(), getUsage(user.id)]);
+  // All three reads are scoped to user.id, so they run together. getUsage is request-cached (shared with AppShell).
+  const [interview, first, usage] = await Promise.all([getInterviewById(id, user.id), read(), getUsage(user.id)]);
+  if (!interview) notFound();
   let feedback = first;
   const limited = usage.left === 0;
   if (feedback) return <ReportView interview={interview} feedback={feedback} limited={limited} />;
