@@ -21,6 +21,8 @@ Live at https://candor.mithunchavan.me
 
 ## Setup
 
+Going to production? Follow [SETUP.md](SETUP.md).
+
 Requires Node 22 or newer.
 
 1. Install and configure.
