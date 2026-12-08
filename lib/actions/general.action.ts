@@ -127,7 +127,6 @@ export async function createInterview(input: CreateInterviewInput): Promise<Crea
     title: plan.title,
     level: plan.level,
     source: { kind: parsed.data.kind },
-    techstack: plan.techstack,
     topics: plan.topics,
   });
   return { success: true, id: ref.id };
@@ -149,7 +148,6 @@ export async function retakeInterview(interviewId: string): Promise<CreateResult
     title: orig.title,
     level: orig.level,
     source: orig.source,
-    techstack: orig.techstack,
     topics: orig.topics,
     retakeOf: orig.retakeOf ?? orig.id,
   });
@@ -201,13 +199,18 @@ export async function attachCall(
 
 type FeedbackResult = { success: true } | { success: false; retry: boolean; message: string };
 
-// Expensive non-success results (a Gemini run that failed or found nothing answered), keyed by
+// Short-lived non-success results (a Gemini run that failed, a call from another assistant), keyed by
 // interview id, so report visits and refreshes don't re-run Vapi + Gemini each time.
-// ponytail: per server instance, lost on restart and not shared across instances; the lasting fix
-// is a stored marker field on the interview, which is a schema change and needs Mithun's approval.
+// ponytail: per server instance and lost on restart; fine for these, because "nothing answered",
+// the one permanent outcome, is stored on the interview instead.
 const feedbackFailures = new Map<string, Cached<FeedbackResult>>();
 const RETRY_TTL_MS = 30_000;
-const NOTHING_TTL_MS = 60 * 60_000;
+const REFUSED_TTL_MS = 60 * 60_000;
+const NOTHING_ANSWERED: FeedbackResult = {
+  success: false,
+  retry: false,
+  message: "Nothing was answered, so there is nothing to score.",
+};
 
 export async function createFeedback(p: { interviewId: string }): Promise<FeedbackResult> {
   // Server actions are public endpoints: identity comes from the session only.
@@ -221,6 +224,7 @@ export async function createFeedback(p: { interviewId: string }): Promise<Feedba
   if (!interview) return { success: false, retry: false, message: "Interview not found." };
   if (!interview.vapiCallId)
     return { success: false, retry: false, message: "This interview has no call to score." };
+  if (interview.outcome === "nothing-answered") return NOTHING_ANSWERED;
 
   // Already scored: nothing to fetch or regenerate. Ownership is checked above (getInterviewById
   // with the session user) before this and before any cached result.
@@ -253,7 +257,7 @@ export async function createFeedback(p: { interviewId: string }): Promise<Feedba
   if (!isOurAssistant(call.assistantId, interview.source.kind))
     return remember(
       { success: false, retry: false, message: "This call was not made in Candor, so it can't be scored." },
-      NOTHING_TTL_MS
+      REFUSED_TTL_MS
     );
 
   const topicList = interview.topics
@@ -291,11 +295,15 @@ Rules:
   }
 
   const result = normalizeFeedback(object, interview.topics.length);
-  if (result.kind === "nothing-answered")
-    return remember(
-      { success: false, retry: false, message: "Nothing was answered, so there is nothing to score." },
-      NOTHING_TTL_MS
-    );
+  if (result.kind === "nothing-answered") {
+    // Stored, so Home and later visits know without another Vapi read or Gemini run.
+    try {
+      await db.collection("interviews").doc(interview.id).update({ outcome: "nothing-answered", durationSec: call.durationSec });
+    } catch (error) {
+      console.error("Error saving outcome:", error);
+    }
+    return NOTHING_ANSWERED;
+  }
 
   // One feedback doc per (user, interview). Existing feedback returned early above; the
   // deterministic id means concurrent calls overwrite one doc instead of creating duplicates.
@@ -303,7 +311,6 @@ Rules:
   batch.set(db.collection("feedback").doc(`${user.id}_${interview.id}`), {
     interviewId: interview.id,
     userId: user.id,
-    createdAt: new Date().toISOString(),
     totalScore: result.totalScore,
     categoryScores: result.categoryScores,
     verdict: result.verdict,

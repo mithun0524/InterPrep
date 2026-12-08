@@ -12,7 +12,7 @@ export function SiteFooter() {
             <br />
             <em>Before It Counts</em>
           </h2>
-          <p>Ten minutes, out loud, with honest feedback at the end.</p>
+          <p>Fifteen minutes, out loud, with honest feedback at the end.</p>
           <Link className="cgo" href="/sign-up">
             Start a free interview →
           </Link>

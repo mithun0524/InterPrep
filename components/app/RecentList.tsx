@@ -32,7 +32,7 @@ export function RecentList({ interviews, attempts }: { interviews: Interview[]; 
                   <strong>{a.feedback.totalScore}</strong>
                 </>
               ) : (
-                <span className="nr">{iv.vapiCallId ? "Report not ready" : "Not started"}</span>
+                <span className="nr">{iv.outcome === "nothing-answered" ? "Nothing answered" : iv.vapiCallId ? "Report not ready" : "Not started"}</span>
               )}
               <i className="arr">→</i>
             </Link>

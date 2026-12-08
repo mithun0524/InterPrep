@@ -32,7 +32,7 @@ export function normalizeFeedback(raw: Raw, n = raw.topics.length): Normalized {
   const topics = Array.from({ length: n }, (_, i) => byIndex.get(i) ?? unreached(i));
   if (!topics.some((t) => t.reached)) return { kind: "nothing-answered" };
 
-  const categoryScores = raw.categoryScores.map((c) => ({ ...c, score: clamp(c.score) }));
+  const categoryScores = raw.categoryScores.map((c) => ({ name: c.name, score: clamp(c.score) }));
   const totalScore = Math.round(categoryScores.reduce((s, c) => s + c.score, 0) / categoryScores.length);
   return { kind: "scored", totalScore, categoryScores, verdict: raw.verdict, topics };
 }

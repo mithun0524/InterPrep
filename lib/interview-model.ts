@@ -17,7 +17,6 @@ export function adaptLegacyInterview(raw: Raw): Interview {
     title: str(raw.role) || "Interview",
     level: str(raw.level),
     source: { kind: "role" },
-    techstack: arr<string>(raw.techstack),
     topics: arr<string>(raw.questions).map((question, i) => ({
       title: `Topic ${i + 1}`,
       area: "Communication" as TopicArea,
@@ -41,11 +40,10 @@ export function adaptLegacyFeedback(raw: Raw): Feedback {
     id: raw.id,
     interviewId: str(raw.interviewId),
     userId: str(raw.userId),
-    createdAt: str(raw.createdAt),
     totalScore: typeof raw.totalScore === "number" ? raw.totalScore : 0,
     categoryScores: arr<Feedback["categoryScores"][number]>(raw.categoryScores).map((c) => ({
-      ...c,
       name: LEGACY_CATEGORY[c.name] ?? c.name,
+      score: c.score,
     })),
     verdict: str(raw.verdict) || str(raw.finalAssessment),
     topics: arr(raw.topics),

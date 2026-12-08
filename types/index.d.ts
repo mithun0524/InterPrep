@@ -13,12 +13,13 @@ interface Interview {
   title: string;
   level: string;
   source: { kind: SourceKind };
-  techstack: string[];
   topics: Topic[];
   vapiCallId?: string;
   callStartedAt?: string;
   retakeOf?: string;
   durationSec?: number;
+  // Set when the call ended with no answers; the interview then has no feedback doc.
+  outcome?: "nothing-answered";
 }
 
 interface FollowUp {
@@ -45,9 +46,8 @@ interface Feedback {
   id: string;
   interviewId: string;
   userId: string;
-  createdAt: string;
   totalScore: number;
-  categoryScores: Array<{ name: string; score: number; comment: string }>;
+  categoryScores: Array<{ name: string; score: number }>;
   verdict: string;
   topics: TopicFeedback[];
   recordingUrl: string | null;

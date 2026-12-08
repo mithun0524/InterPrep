@@ -27,7 +27,6 @@ describe("adaptLegacyInterview", () => {
     expect(i.title).toBe("Interview");
     expect(i.level).toBe("");
     expect(i.topics).toEqual([]);
-    expect(i.techstack).toEqual([]);
   });
 
   test("new-shape doc is unchanged except id", () => {

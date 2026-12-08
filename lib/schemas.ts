@@ -47,7 +47,6 @@ export const generatedPlan = (n: number) =>
   z.object({
     title: z.string().max(60),
     level: z.string().max(30),
-    techstack: z.array(z.string()).max(8),
     topics: z
       .array(z.object({ title: z.string().max(60), area: z.enum(TOPIC_AREAS), question: z.string().max(300) }))
       .length(n),
@@ -70,7 +69,7 @@ export const generatedFeedback = (n: number) =>
   z.object({
     verdict: z.string(),
     categoryScores: z
-      .array(z.object({ name: z.enum(CATEGORY_NAMES), score: z.number(), comment: z.string() }))
+      .array(z.object({ name: z.enum(CATEGORY_NAMES), score: z.number() }))
       .length(5),
     topics: z
       .array(

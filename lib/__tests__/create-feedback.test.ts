@@ -8,13 +8,15 @@ const m = vi.hoisted(() => ({
   fetchCall: vi.fn(),
   generateObject: vi.fn(),
   commit: vi.fn(),
+  update: vi.fn(),
+  batchSet: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/firebase/admin", () => ({
   db: {
-    batch: () => ({ set: vi.fn(), update: vi.fn(), commit: m.commit }),
-    collection: () => ({ doc: (id: string) => ({ id }) }),
+    batch: () => ({ set: m.batchSet, update: vi.fn(), commit: m.commit }),
+    collection: () => ({ doc: (id: string) => ({ id, update: m.update }) }),
   },
 }));
 vi.mock("@/lib/actions/auth.action", () => ({ getCurrentUser: async () => m.user }));
@@ -40,7 +42,6 @@ const interview = (kind: SourceKind): Interview => ({
   title: "T",
   level: "Mid",
   source: { kind },
-  techstack: [],
   topics: [{ title: "A", area: "Testing", question: "q" }],
   vapiCallId: "c1",
 });
@@ -103,5 +104,36 @@ describe("createFeedback", () => {
     expect(await createFeedback({ interviewId: m.interview.id })).toEqual({ success: true });
     expect(m.generateObject).toHaveBeenCalledOnce();
     expect(m.commit).toHaveBeenCalledOnce();
+    // Only fields something reads: no createdAt, no per-category comment.
+    const doc = m.batchSet.mock.calls[0][1];
+    expect(doc).not.toHaveProperty("createdAt");
+    expect(doc.categoryScores).toEqual([{ name: "Communication", score: 70 }]);
+  });
+
+  it("stores nothing-answered on the interview and writes no feedback", async () => {
+    m.interview = interview("role");
+    m.fetchCall.mockResolvedValue(ready("main"));
+    m.generateObject.mockResolvedValue({
+      object: {
+        verdict: "v",
+        categoryScores: [{ name: "Communication", score: 0 }],
+        topics: [
+          {
+            index: 0, reached: false, score: null, summary: "", answerQuote: "", weakPhrase: null,
+            missing: "", followUps: [], stronger: "", startSec: null, endSec: null,
+          },
+        ],
+      },
+    });
+    expect(await createFeedback({ interviewId: m.interview.id })).toMatchObject({ success: false, retry: false });
+    expect(m.update).toHaveBeenCalledWith({ outcome: "nothing-answered", durationSec: 60 });
+    expect(m.commit).not.toHaveBeenCalled();
+  });
+
+  it("answers a stored nothing-answered outcome without Vapi or Gemini", async () => {
+    m.interview = { ...interview("role"), outcome: "nothing-answered" };
+    expect(await createFeedback({ interviewId: m.interview.id })).toMatchObject({ success: false, retry: false });
+    expect(m.fetchCall).not.toHaveBeenCalled();
+    expect(m.generateObject).not.toHaveBeenCalled();
   });
 });
