@@ -85,7 +85,7 @@ export default async function PreviewPage({
   const active = screen === "progress" ? "progress" : screen === "home" ? "home" : undefined;
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <TopBar active={active} usage={data.usage} userInitial="M" />
+      <TopBar active={active} usage={data.usage} user={{ name: "Mithun", email: "mithun@example.com" }} />
       {screen === "report" ? (
         reportScreen(state)
       ) : screen === "home" ? (

@@ -30,7 +30,7 @@ export async function AppShell({
       <TopBar
         active={active}
         usage={usage}
-        userInitial={(user.name.trim()[0] ?? "?").toUpperCase()}
+        user={{ name: user.name, email: user.email }}
         signOutAction={signOutAction}
       />
       {children}

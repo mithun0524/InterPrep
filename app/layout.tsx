@@ -1,4 +1,3 @@
-import { Toaster } from "sonner";
 import type { Metadata } from "next";
 import { Oswald, Inter, IBM_Plex_Mono } from "next/font/google";
 
@@ -38,7 +37,6 @@ export default function RootLayout({
       >
         {children}
 
-        <Toaster />
       </body>
     </html>
   );

@@ -46,6 +46,16 @@ npm run dev
 npm test
 ```
 
+## Sign-in setup
+
+In the Firebase console, open Authentication > Sign-in method and turn on:
+
+- **Email/Password** (also covers "Forgot password?" reset emails).
+- **Google**: no extra keys needed.
+- **GitHub**: create a GitHub OAuth app (Settings > Developer settings > OAuth Apps), paste its client ID and secret into Firebase, and set the app's callback URL to the one Firebase shows.
+
+Then add your domain (for example `candor.mithunchavan.me`) under Authentication > Settings > Authorized domains, or the Google and GitHub pop-ups will refuse to open.
+
 ## Vapi setup
 
 1. Create a Vapi private key and run the sync script once. On Node 22 add `--experimental-strip-types`.

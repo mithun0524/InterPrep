@@ -153,3 +153,18 @@
 .ldo path{stroke-dasharray:1.05 1;stroke-dashoffset:1.05;animation:lddraw .8s cubic-bezier(.6,0,.3,1) forwards}
 @keyframes lddraw{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.ldw span{animation:none;opacity:1;filter:none}.ldo path{animation:none;stroke-dashoffset:0}#candor-loader{transition-duration:.2s}#candor-loader.out .ldw{transform:none}}
+
+/* Auth and 404 backdrop: soft lavender glow at the top, faint dot grid fading up from the bottom. */
+.auth-bg {
+  background: radial-gradient(60% 50% at 50% 0%, rgba(185, 176, 255, 0.45), transparent 70%), var(--color-paper);
+}
+.auth-bg::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40vh;
+  opacity: 0.5;
+  background: radial-gradient(circle, rgba(27, 22, 64, 0.13) 1.1px, transparent 1.4px) 0 0 / 14px 14px;
+  mask: linear-gradient(to top, #000, transparent);
+  pointer-events: none;
+}

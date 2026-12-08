@@ -25,51 +25,26 @@ async function setSessionCookie(idToken: string) {
   });
 }
 
-export async function signUp(params: SignUpParams) {
-  const { idToken } = params;
-  const name = params.name?.trim().slice(0, 80);
-
-  if (!name || name.length < 3) {
-    return { success: false, message: "Please enter a valid name." };
-  }
-
-  try {
-    // Identity comes from the verified token, never from the client.
-    const { uid, email } = await auth.verifyIdToken(idToken);
-
-    const userRef = db.collection("users").doc(uid);
-    const userRecord = await userRef.get();
-    if (userRecord.exists)
-      return {
-        success: false,
-        message: "User already exists. Please sign in.",
-      };
-
-    await userRef.set({ name, email: email ?? "" });
-
-    return {
-      success: true,
-      message: "Account created successfully. Please sign in.",
-    };
-  } catch (error) {
-    console.error("Error creating user:", error);
-    return {
-      success: false,
-      message: "Failed to create account. Please try again.",
-    };
-  }
-}
-
+// One entry for email sign-in, email sign-up and Google: verify the token, make sure a profile
+// exists (sign-up passes a name; Google and older accounts fall back to the token's name), then
+// start the session. Identity comes from the verified token, never from the client.
 export async function signIn(params: SignInParams) {
   try {
+    const { uid, email, name: tokenName } = await auth.verifyIdToken(params.idToken);
+    const ref = db.collection("users").doc(uid);
+    if (!(await ref.get()).exists) {
+      const name =
+        params.name?.trim().slice(0, 80) ||
+        (typeof tokenName === "string" && tokenName.trim()) ||
+        (email ?? "").split("@")[0] ||
+        "You";
+      await ref.set({ name, email: email ?? "" });
+    }
     await setSessionCookie(params.idToken);
-    return { success: true, message: "Signed in successfully." };
+    return { success: true as const };
   } catch (error) {
     console.error("Error signing in:", error);
-    return {
-      success: false,
-      message: "Failed to log into account. Please try again.",
-    };
+    return { success: false as const, message: "Couldn't sign you in. Try again." };
   }
 }
 

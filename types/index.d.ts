@@ -71,11 +71,8 @@ interface GetFeedbackByInterviewIdParams {
 
 interface SignInParams {
   idToken: string;
-}
-
-interface SignUpParams {
-  name: string;
-  idToken: string;
+  // Only sign-up sends a name; Google and existing accounts use the token's.
+  name?: string;
 }
 
 type FormType = "sign-in" | "sign-up";

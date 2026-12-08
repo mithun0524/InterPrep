@@ -6,17 +6,21 @@ import { Logo } from "@/components/brand/Logo";
 import { isAuthenticated } from "@/lib/actions/auth.action";
 
 const AuthLayout = async ({ children }: { children: ReactNode }) => {
-  const isUserAuthenticated = await isAuthenticated();
-  if (isUserAuthenticated) redirect("/");
+  if (await isAuthenticated()) redirect("/");
 
   return (
-    <div className="min-h-screen bg-hero text-on-hero">
-      <header className="mx-auto flex max-w-[1120px] items-center px-10 py-6 max-sm:px-5">
-        <Link href="/" className="text-on-hero">
-          <Logo size={22} tone="dark" />
+    <div className="auth-bg relative flex min-h-screen flex-col items-center bg-paper px-5 text-ink">
+      <main className="relative z-[1] my-auto w-full max-w-[400px] py-16">
+        <Link href="/" className="mb-7 flex justify-center text-ink">
+          <Logo size={26} tone="light" />
         </Link>
-      </header>
-      <main className="flex justify-center px-5 pb-16 pt-8 sm:pt-16">{children}</main>
+        {children}
+        <p className="mt-[18px] text-center text-xs text-ink-2">
+          By continuing you agree to the{" "}
+          <Link href="/terms" className="underline">Terms</Link> and{" "}
+          <Link href="/privacy" className="underline">Privacy</Link>.
+        </p>
+      </main>
     </div>
   );
 };

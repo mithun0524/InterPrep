@@ -7,12 +7,12 @@ import { UserMenu } from "./UserMenu";
 export function TopBar({
   active,
   usage,
-  userInitial,
+  user,
   signOutAction,
 }: {
   active?: "home" | "progress";
   usage: { left: number; limit: number };
-  userInitial: string;
+  user: { name: string; email: string };
   signOutAction?: () => Promise<void>;
 }) {
   return (
@@ -34,7 +34,7 @@ export function TopBar({
           {usage.left} of {usage.limit} left this month
         </span>
       </div>
-      <UserMenu initial={userInitial} signOutAction={signOutAction} />
+      <UserMenu name={user.name} email={user.email} signOutAction={signOutAction} />
     </header>
   );
 }
